@@ -142,7 +142,15 @@ header.top{display:flex;justify-content:space-between;align-items:flex-start;gap
 .person-only{display:none}
 body[data-view="person"] .person-only{display:block}
 body[data-view="person"] .general-only{display:none}
-.me-hero{padding:22px}
+.me-hero{padding:22px;display:grid;gap:18px}
+.me-tr{border-top:1px solid var(--line);padding-top:16px}
+.me-tr h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 4px}
+.me-tr h3+.note{margin:4px 0 0}
+.me-tr .lines+h3{margin-top:18px}
+.me-tr .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.me-tr .lines li>span small{flex-basis:100%}
+.me-tr .lines li>span .sw{align-self:center}
+.me-tr .lines b{font-size:1.1rem}
 .me-name{display:flex;align-items:center;gap:8px;font-weight:600;margin:0;color:var(--muted)}
 .me-label{margin:16px 0 0;font-weight:600;font-size:1.05rem}
 .me-big{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(2.6rem,10vw,4rem);font-weight:700;line-height:1;margin:4px 0 6px;letter-spacing:-.02em}
@@ -267,7 +275,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   .item{padding:16px}
   .charts{grid-template-columns:1fr 1fr;gap:20px}
   .pie-wrap svg{width:210px;height:210px}
-  .me-grid{grid-template-columns:repeat(3,1fr);gap:20px}
+  .me-grid{grid-template-columns:1fr 1fr;gap:20px}
+  .me-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:start}
+  .me-tr{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:40px}
   .me-hero{padding:32px}
   #tour-pop{width:min(560px,calc(100vw - 48px));left:auto;right:32px;transform:none;max-height:60vh}
   #tour-pop.center{left:50%;right:auto;top:50%;transform:translate(-50%,-50%)}
@@ -700,32 +710,37 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var paidPart = Math.max(0, r.total - Math.max(0, r.pend));
     var pctPaid = r.total > 0.005 ? paidPart / r.total * 100 : 0;
 
-    var h = '<div class="panel me-hero">' +
+    function idx(pid){ for(var q = 0; q < c.res.length; q++) if(c.res[q].id === pid) return q; return 0; }
+    function amtCell(v, sign){ return '<b>' + (sign || '') + usd(v) + '<small>' + ars(v * c.rate) + '</small></b>'; }
+
+    var h = '<div class="panel me-hero"><div class="me-top">' +
       '<p class="me-name"><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(r.name) + ', ' + r.n + (r.n === 1 ? ' noche' : ' noches') + '</p>' +
       '<p class="me-label">' + lbl + '</p>' +
       '<p class="me-big' + cls + '">' + big + '</p>' +
-      (Math.abs(net) > 0.005 ? '<p class="me-sub">Son ' + ars(Math.abs(net) * c.rate) + ' al cambio de hoy.</p>' : '<p class="me-sub">No tenés nada para pagar ni para cobrar.</p>');
-    var eq = [], first = true;
-    function eqLine(sign, v, d){ eq.push('<li><span class="op">' + (first && sign === '+' ? '' : sign) + '</span><span class="v">' + usd(v) + '</span><span class="d">' + d + '</span></li>'); first = false; }
+      (Math.abs(net) > 0.005 ? '<p class="me-sub">Son ' + ars(Math.abs(net) * c.rate) + ' al cambio de hoy.</p>' : '<p class="me-sub">No tenés nada para pagar ni para cobrar.</p>') +
+      '</div><div class="me-tr">';
     var pendExtras = r.items.some(function(it){ return !it.payer; });
-    if(out.length) eqLine('+', sum(out), 'para pasarle a ' + joinNames(out.map(function(t){ return t.to; })));
-    if(r.pend > 0.005) eqLine('+', r.pend, 'de tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : ''));
-    if(inn.length) eqLine('−', sum(inn), (inn.length === 1 ? 'que te devuelve ' : 'que te devuelven ') + joinNames(inn.map(function(t){ return t.from; })));
-    if(eq.length) h += '<p class="me-eq-title">Sale de sumar:</p><ul class="me-eq">' + eq.join('') + '</ul>';
-    h += '</div>';
-
-    h += '<div class="me-grid"><div class="panel"><h3>Qué tenés que hacer</h3><ul class="lines">';
-    out.forEach(function(t){
-      h += '<li class="out"><span>Pasarle a ' + esc(t.to) + '</span><b>' + usd(t.amt) + '<small>' + ars(t.amt * c.rate) + '</small></b></li>';
-    });
-    if(r.pend > 0.005){
-      h += '<li class="out"><span>Tu parte de lo que falta pagar<small>Resto del alquiler y gastos que nadie pagó todavía</small></span><b>' + usd(r.pend) + '<small>' + ars(r.pend * c.rate) + '</small></b></li>';
+    h += '<h3>A quién le tenés que pasar plata</h3>';
+    if(out.length || r.pend > 0.005){
+      h += '<ul class="lines">';
+      out.forEach(function(t){
+        h += '<li class="out"><span><i class="sw" style="background:' + colorOf(idx(t.t)) + '"></i>A ' + esc(t.to) + '</span>' + amtCell(t.amt) + '</li>';
+      });
+      if(r.pend > 0.005) h += '<li class="out"><span>Al dueño<small>Tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : '') + '</small></span>' + amtCell(r.pend) + '</li>';
+      h += '</ul>';
+    } else {
+      h += '<p class="note">A nadie: no tenés nada para pagar.</p>';
     }
-    inn.forEach(function(t){
-      h += '<li class="in"><span>Te pasa ' + esc(t.from) + '</span><b>+ ' + usd(t.amt) + '<small>' + ars(t.amt * c.rate) + '</small></b></li>';
-    });
-    if(!out.length && !inn.length && r.pend <= 0.005) h += '<li><span>No tenés nada pendiente.</span></li>';
-    h += '</ul></div>';
+    if(inn.length){
+      h += '<h3>Te tienen que pasar</h3><ul class="lines">';
+      inn.forEach(function(t){
+        h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t.amt, '+ ') + '</li>';
+      });
+      h += '</ul>';
+    }
+    h += '</div></div>';
+
+    h += '<div class="me-grid">';
 
     h += '<div class="panel"><h3>De dónde sale</h3><ul class="lines">' +
       '<li><span>Alquiler<small>' + r.n + ' de ' + c.N + ' noches en total</small></span><b>' + usd(r.rent) + '</b></li>';
@@ -996,18 +1011,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
      b:'<p>Ahora estás viendo la pestaña de <b>una persona</b> (de ejemplo, la primera). Cada uno ve la suya.</p>' +
        '<ul><li><b>Número grande:</b> lo que te falta poner en total (en verde, lo que te tienen que devolver).</li>' +
        '<li><b>Son $ … al cambio de hoy:</b> ese mismo monto en pesos.</li>' +
-       '<li><b>Sale de sumar:</b> el detalle de la cuenta: lo que le tenés que pasar a otros, tu parte de lo que falta pagar, menos lo que te devuelven.</li></ul>'},
-    {v:1, sel:'#me .me-grid > .panel:nth-child(1)', t:'Tu pantalla: qué tenés que hacer',
-     b:'<p>La lista de acciones concretas, con el monto en dólares y en pesos:</p>' +
-       '<ul><li><b>Pasarle a…:</b> transferencias que tenés que hacer (en rojo).</li>' +
-       '<li><b>Tu parte de lo que falta pagar:</b> lo que todavía no se le pagó al dueño.</li>' +
-       '<li><b>Te pasa…:</b> plata que te tienen que devolver (en verde).</li></ul>'},
-    {v:1, sel:'#me .me-grid > .panel:nth-child(2)', t:'Tu pantalla: de dónde sale',
+       '<li><b>A quién le tenés que pasar plata:</b> cada transferencia que tenés que hacer, a cada uno del grupo y al dueño, en dólares y en pesos (en rojo).</li>' +
+       '<li><b>Te tienen que pasar:</b> plata que te devuelven (en verde).</li></ul>'},
+    {v:1, sel:'#me .me-grid > .panel:nth-child(1)', t:'Tu pantalla: de dónde sale',
      b:'<ul><li><b>Alquiler:</b> tus noches sobre el total de noches del grupo.</li>' +
        '<li><b>Gastos extra:</b> tu parte de cada uno, cómo se reparte y quién lo pagó.</li>' +
        '<li><b>Te toca en total:</b> la suma de lo anterior.</li>' +
        '<li><b>Pusiste de tu bolsillo:</b> lo que ya pagaste vos. <b>Pusieron por vos:</b> lo que otros pagaron a tu nombre.</li></ul>'},
-    {v:1, sel:'#me .me-grid > .panel:nth-child(3)', t:'Tu pantalla: tus noches',
+    {v:1, sel:'#me .me-grid > .panel:nth-child(2)', t:'Tu pantalla: tus noches',
      b:'<p>Los días que te quedás, tal como los marcaron en la pestaña General.</p>'},
     {sel:'', t:'Ojo con esto',
      b:'<p>Lo que cambies queda guardado <b>solo en tu celu o tu compu</b>. Los demás no ven tus cambios.</p>' +

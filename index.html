@@ -191,6 +191,66 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
 .bar-val{font-weight:600;text-align:right}
 .bar-key{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:6px}
 .bar-key .sw{margin-right:6px;vertical-align:-1px}
+/* Calendario */
+.trip-k{margin:0;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.trip-v{margin:4px 0 2px;font-family:"Bricolage Grotesque",sans-serif;font-size:1.6rem;font-weight:700;line-height:1.15}
+.trip-d{margin:0 0 14px;color:var(--muted)}
+.trip-addr{margin-bottom:14px}
+.trip-addr .btn{display:inline-flex;align-items:center;text-decoration:none}
+.cal-wrap{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+.cal-month{font-family:"Bricolage Grotesque",sans-serif;font-size:1.2rem;margin:0 0 10px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{text-align:center;font-size:.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding-bottom:4px}
+.cal-day{aspect-ratio:1/1.05;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-variant-numeric:tabular-nums;min-width:0;padding:2px}
+.cal-day.off{color:var(--muted);opacity:.45;font-size:.9rem}
+button.cal-day{border:1.5px solid var(--line);background:var(--field);color:var(--ink);font-weight:700;font-size:1.05rem;transition:transform 140ms ease-out,background-color 160ms ease,border-color 160ms ease}
+button.cal-day:active{transform:scale(.96)}
+@media (hover:hover) and (pointer:fine){button.cal-day:hover{border-color:var(--sea)}}
+.cal-day i{font-style:normal;font-size:.66rem;font-weight:600;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
+button.cal-day.has i{color:var(--sea)}
+button.cal-day.mega{background:var(--sun);border-color:var(--sun);color:var(--sun-ink)}
+button.cal-day.mega i{color:var(--sun-ink)}
+button.cal-day.prime{border-color:var(--sun);border-width:2px}
+button.cal-day.sel{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.cal-day.sel i{color:var(--bg);opacity:.8}
+.cal-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 0;font-size:.82rem;color:var(--muted)}
+.cal-key span{display:inline-flex;align-items:center;gap:6px}
+.cal-key b{width:12px;height:12px;border-radius:4px;display:inline-block;border:1.5px solid var(--line);background:var(--field)}
+.cal-key b.mega{background:var(--sun);border-color:var(--sun)}
+.cal-key b.sel{background:var(--ink);border-color:var(--ink)}
+.day-h{font-family:"Bricolage Grotesque",sans-serif;font-size:1.45rem;margin:0;line-height:1.15}
+.day-h::first-letter{text-transform:uppercase}
+.day-sub{margin:4px 0 12px;color:var(--muted)}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px 0}
+.steps li+li{border-top:1px solid var(--line)}
+.steps time{font-weight:600;color:var(--muted)}
+.steps time::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:transparent;margin-right:6px;vertical-align:1px}
+.steps li.key time{color:var(--ink);font-weight:700}
+.steps li.key time::before{background:var(--sun)}
+.steps b{font-weight:600}
+.steps small{display:block;color:var(--muted);font-size:.88rem}
+.steps li.mega{background:var(--sun);color:var(--sun-ink);border-radius:12px;padding:12px;border-top:0;margin:4px 0}
+.steps li.mega time,.steps li.mega small{color:var(--sun-ink)}
+.steps li.mega time::before{background:var(--sun-ink)}
+.steps li.mega b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.25rem;font-weight:700}
+.steps li.mega + li{border-top:0}
+.badge{display:inline-block;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 7px;margin:0 0 4px;background:var(--ink);color:var(--bg)}
+.steps li.mega .badge{background:var(--sun-ink);color:var(--sun)}
+.day-empty{color:var(--muted);margin:0;padding:12px;border:1.5px dashed var(--line);border-radius:12px}
+.sleep{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.sleep p{margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+.sleep .night-chips span{display:inline-flex;align-items:center;gap:6px;background:var(--field);color:var(--ink);border:1px solid var(--line);font-weight:500}
+@media (min-width:900px){
+  .trip-addr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px}
+  .trip-addr .trip-k{flex-basis:100%}
+  .trip-addr .trip-v,.trip-addr .trip-d{margin:0}
+  .trip-addr .btn{margin-left:auto}
+  .cal-wrap{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px}
+  .cal{gap:6px}
+  .cal-day i{font-size:.72rem}
+  .day-h{font-size:1.7rem}
+}
 @media (min-width:900px){
   body{font-size:17px}
   main{padding:44px 40px 96px}
@@ -242,6 +302,29 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
     <div class="panel">
       <div class="scroll"><table class="nights" id="grid"></table></div>
       <div class="row-add"><button class="btn ghost" data-act="addperson">Agregar persona</button></div>
+    </div>
+  </section>
+
+  <section id="sec-cal" aria-labelledby="h-cal">
+    <div class="sec-head">
+      <div>
+        <h2 id="h-cal">Calendario del viaje</h2>
+        <p>Tocá un día del 18 al 28 para ver lo que hay anotado: tren, check-in y check-out, y qué salida pinta. Vamos y volvemos en tren, unas 5 a 6 horas de viaje.</p>
+      </div>
+    </div>
+    <div class="panel trip-addr">
+      <p class="trip-k">El depto</p>
+      <p class="trip-v">Tucumán 2531, 2.º 15</p>
+      <p class="trip-d">Mar del Plata · Check-in lun 18 a las 15:00 · Check-out jue 28 a las 11:00</p>
+      <a class="btn ghost" href="https://www.google.com/maps/search/?api=1&amp;query=Tucum%C3%A1n+2531%2C+Mar+del+Plata" target="_blank" rel="noopener">Ver en el mapa</a>
+    </div>
+    <div class="cal-wrap">
+      <div class="panel">
+        <h3 class="cal-month">Enero 2027</h3>
+        <div class="cal" id="cal" role="group" aria-label="Días de enero"></div>
+        <div class="cal-key"><span><b></b>Día del viaje</span><span><b class="mega"></b>Mega joda</span><span><b class="sel"></b>Elegido</span></div>
+      </div>
+      <div class="panel" id="day-detail" aria-live="polite"></div>
     </div>
   </section>
 
@@ -311,7 +394,7 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
 
 <script>
 (function(){
-  var KEY = 'cuentas-alquiler-v2';
+  var KEY = 'cuentas-alquiler-v3';
   var SENA_RATE = 1493.3333;
   var uid = function(){ return Math.random().toString(36).slice(2,9); };
 
@@ -324,7 +407,7 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
       {id:'valen', name:'Valen',  nights:fill(10,0,10)},
       {id:'lucho', name:'Lucho',  nights:fill(10,0,10)},
       {id:'julian',name:'Julián', nights:fill(10,2,10)},
-      {id:'santi', name:'Santi',  nights:fill(10,0,3)}
+      {id:'santi', name:'Santi',  nights:fill(10,5,10)}
     ];
     return {
       total:1500, start:'2027-01-18', nights:10, rateNow:SENA_RATE,
@@ -736,12 +819,82 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
     c.res.forEach(function(r){ lines.push('- ' + r.name + ': ' + usd(r.pend) + ' / ' + ars(r.pend * c.rate)); });
     document.getElementById('summary').value = lines.join('\n');
 
+    renderDay();
     save();
+  }
+
+  /* ---------- Calendario ---------- */
+  var CAL_Y = 2027, CAL_M = 0, CAL_FROM = 18, CAL_TO = 28;
+  var CAL = {
+    18:{tag:'Llegada', ev:[
+      {t:'04:00', h:'Estar en Constitución'},
+      {t:'06:00', h:'Sale el tren', key:1},
+      {t:'11–12', h:'Llegamos a Plaza C', d:'Estación de Mar del Plata, hora aproximada (5 a 6 h de viaje)'},
+      {t:'15:00', h:'Check-in en el depto', d:'Tucumán 2531, 2.º 15. Hay unas 3 horas para hacer tiempo con los bolsos', key:1},
+      {t:'Noche', h:'Salimos a donde pinte', d:'Con algunos de estos: amigos de Nico, Julián y amigos, Santi y amigos, Juani y amigos'}]},
+    20:{tag:'López', ev:[{t:'—', h:'Se suma López (Julián)', key:1}]},
+    21:{tag:'Joda', ev:[{t:'Noche', h:'Probable salida con López'}]},
+    22:{tag:'Joda', ev:[{t:'Noche', h:'Salidita con algunos conocidos', d:'O ver qué pinta esa noche'}]},
+    23:{tag:'Santi', ev:[
+      {t:'—', h:'Llega Santi', d:'Desde esta noche ya duerme en la casa', key:1},
+      {t:'Noche', h:'Umano x Chinito'}]},
+    24:{tag:'MEGA', cls:'mega', ev:[{t:'Noche', badge:'Mega joda', h:'Probable Ananá', d:'Pongan la plata, ratones.', mega:1}]},
+    27:{tag:'Última', cls:'prime', ev:[{t:'Noche', badge:'Última noche', h:'Última salida: tiene que ser prime', d:'Es la última noche, se cierra a lo grande.', key:1}]},
+    28:{tag:'Vuelta', ev:[
+      {t:'11:00', h:'Check-out del depto', d:'Quedan unas 3 horas con los bolsos hasta el tren', key:1},
+      {t:'14:00', h:'Estar en Plaza C', d:'Estación de Mar del Plata'},
+      {t:'16:10', h:'Sale el tren', key:1},
+      {t:'21–22', h:'Llegamos a Constitución', d:'Hora aproximada'}]}
+  };
+  var calSel = (function(){
+    var t = new Date();
+    return (t.getFullYear() === CAL_Y && t.getMonth() === CAL_M && t.getDate() >= CAL_FROM && t.getDate() <= CAL_TO) ? t.getDate() : CAL_FROM;
+  })();
+
+  function renderCal(){
+    var box = document.getElementById('cal'); if(!box) return;
+    var h = ['lun','mar','mié','jue','vie','sáb','dom'].map(function(d){ return '<span class="cal-dow" aria-hidden="true">' + d + '</span>'; }).join('');
+    var first = (new Date(CAL_Y, CAL_M, 1).getDay() + 6) % 7, days = new Date(CAL_Y, CAL_M + 1, 0).getDate();
+    for(var b = 0; b < first; b++) h += '<span aria-hidden="true"></span>';
+    for(var d = 1; d <= days; d++){
+      if(d < CAL_FROM || d > CAL_TO){ h += '<span class="cal-day off" aria-hidden="true">' + d + '</span>'; continue; }
+      var info = CAL[d], cls = 'cal-day' + (info ? ' has' : '') + (info && info.cls ? ' ' + info.cls : '') + (d === calSel ? ' sel' : '');
+      h += '<button type="button" class="' + cls + '" data-act="calday" data-d="' + d + '" aria-pressed="' + (d === calSel) + '" aria-label="' +
+        esc(new Date(CAL_Y, CAL_M, d).toLocaleDateString('es-AR', {weekday:'long', day:'numeric'}) + (info ? ': ' + info.tag : '')) + '">' +
+        d + (info ? '<i>' + esc(info.tag) + '</i>' : '') + '</button>';
+    }
+    box.innerHTML = h;
+    renderDay();
+  }
+
+  function renderDay(){
+    var out = document.getElementById('day-detail'); if(!out) return;
+    var date = new Date(CAL_Y, CAL_M, calSel, 12), info = CAL[calSel];
+    var h = '<h3 class="day-h">' + esc(date.toLocaleDateString('es-AR', {weekday:'long', day:'numeric', month:'long'})) + '</h3>';
+    h += '<p class="day-sub">' + (calSel === CAL_FROM ? 'Día de llegada' : calSel === CAL_TO ? 'Día de vuelta' : 'Día ' + (calSel - CAL_FROM + 1) + ' del viaje') + '</p>';
+    if(info){
+      h += '<ol class="steps">' + info.ev.map(function(e){
+        return '<li class="' + (e.mega ? 'mega' : e.key ? 'key' : '') + '"><time>' + esc(e.t) + '</time><div>' +
+          (e.badge ? '<span class="badge">' + esc(e.badge) + '</span><br>' : '') + '<b>' + esc(e.h) + '</b>' +
+          (e.d ? '<small>' + esc(e.d) + '</small>' : '') + '</div></li>';
+      }).join('') + '</ol>';
+    } else {
+      h += '<p class="day-empty">Nada anotado para este día.</p>';
+    }
+    var start = new Date(S.start + 'T12:00:00'), idx = Math.round((date - start) / 864e5);
+    if(idx >= 0 && idx < S.nights){
+      var who = '';
+      S.people.forEach(function(p, k){ if(p.nights[idx]) who += '<span><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(p.name || 'Sin nombre') + '</span>'; });
+      h += '<div class="sleep"><p>Duermen en la casa esta noche</p><div class="night-chips">' + (who || '<span>Nadie marcado</span>') + '</div></div>';
+    } else if(calSel === CAL_TO){
+      h += '<div class="sleep"><p>Esta noche ya dormimos en casa.</p></div>';
+    }
+    out.innerHTML = h;
   }
 
   function renderAll(){
     normalize();
-    renderHeader(); renderGrid(); renderPayments(); renderExtras(); update();
+    renderHeader(); renderGrid(); renderPayments(); renderExtras(); update(); renderCal();
   }
 
   /* ---------- Eventos ---------- */
@@ -806,6 +959,11 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
        '<li><b>Le toca:</b> su parte del alquiler, en dólares. Más noches, más paga.</li>' +
        '<li><b>Duermen:</b> la última fila, cuántos hay cada noche.</li></ul>' +
        '<p><b>Agregar persona</b> suma a alguien. <b>Quitar</b> pide tocar dos veces para no borrar sin querer.</p>'},
+    {sel:'#sec-cal', t:'Calendario del viaje',
+     b:'<p>Arriba, la dirección del depto con el check-in y el check-out.</p>' +
+       '<ul><li>Solo se pueden tocar los días del <b>18 al 28</b>.</li>' +
+       '<li>Al tocar un día aparece todo lo anotado: horarios del tren, check-in o check-out, la salida de esa noche y quién duerme en la casa.</li>' +
+       '<li>En amarillo, la <b>mega joda</b> del domingo 24.</li></ul>'},
     {sel:'#sec-casa', t:'La casa',
      b:'<ul><li><b>Alquiler total:</b> lo que cuesta la casa entera, en dólares.</li>' +
        '<li><b>Primera noche y cantidad de noches:</b> arman las columnas de la tabla de noches.</li>' +
@@ -947,6 +1105,7 @@ td.name .sw{margin-right:8px;vertical-align:-1px}
     if(act === 'tuto-next'){ if(tStep >= TUTO.length - 1) closeTuto(); else { tStep++; showTuto(); } return; }
     if(act === 'tuto-prev'){ if(tStep > 0){ tStep--; showTuto(); } return; }
     if(act === 'tuto-close'){ closeTuto(); return; }
+    if(act === 'calday'){ calSel = +el.dataset.d; renderCal(); return; }
     if(act === 'night'){
       var p = person(el.dataset.id); var i = +el.dataset.i; if(!p) return;
       p.nights[i] = !p.nights[i];

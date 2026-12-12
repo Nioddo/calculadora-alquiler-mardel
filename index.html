@@ -164,6 +164,12 @@ body[data-view="person"] .general-only{display:none}
 .me-sub{margin:0 0 16px;color:var(--muted)}
 .me-hero .bar{height:14px}
 .me-progress{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.me-ticket{margin-top:14px;display:grid;gap:16px}
+.me-ticket h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 8px}
+.me-ticket .btn{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
+.me-ticket b small{font-weight:500}
+.btn{transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+.btn:active{transform:scale(.97)}
 .me-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
 .me-grid h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 8px}
 .lines{list-style:none;margin:0;padding:0}
@@ -279,6 +285,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   .me-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:start}
   .me-tr{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:40px}
   .me-hero{padding:32px}
+  .me-ticket{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px;padding:24px 32px}
   #tour-pop{width:min(560px,calc(100vw - 48px));left:auto;right:32px;transform:none;max-height:60vh}
   #tour-pop.center{left:50%;right:auto;top:50%;transform:translate(-50%,-50%)}
 }
@@ -698,6 +705,16 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   function sum(list){ return list.reduce(function(a, x){ return a + x.amt; }, 0); }
 
+  var IDA = 'Lun 18 · 06:07 · Constitución → Mar del Plata', VUELTA = 'Jue 28 · 16:10 · Mar del Plata → Constitución';
+  function legs(a, b){ var r = []; if(a) r.push({t:'Ida', d:IDA, c:a[0], s:a[1]}); if(b) r.push({t:'Vuelta', d:VUELTA, c:b[0], s:b[1]}); return {legs:r}; }
+  var TICKETS = {
+    nico:  legs([504, 5], [402, 36]),
+    luca:  legs([504, 6], [402, 35]),
+    lucho: legs([504, 7], [402, 38]),
+    valen: legs([504, 8], [402, 39]),
+    santi: legs(null, [402, 41])
+  };
+
   function renderPerson(c, id){
     var k = -1, r = null;
     c.res.forEach(function(x, i){ if(x.id === id){ r = x; k = i; } });
@@ -741,6 +758,15 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '</ul>';
     }
     h += '</div></div>';
+
+    var tk = TICKETS[id];
+    if(tk){
+      h += '<div class="panel me-ticket"><div><h3>Tu pasaje de tren</h3><ul class="lines">';
+      tk.legs.forEach(function(l){
+        h += '<li><span>' + l.t + '<small>' + l.d + '</small></span><b>Coche ' + l.c + '<small>Asiento ' + l.s + '</small></b></li>';
+      });
+      h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
+    }
 
     h += '<div class="me-grid">';
 

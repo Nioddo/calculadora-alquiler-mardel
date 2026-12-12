@@ -406,6 +406,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 (function(){
   var KEY = 'cuentas-alquiler-v3';
   var SENA_RATE = 1493.3333;
+  var RATE_NOW = 1680; // dólar blue venta, 12/12/2026
   var uid = function(){ return Math.random().toString(36).slice(2,9); };
 
   function fill(n, from, to){ var a=[]; for(var i=0;i<n;i++) a.push(i>=from && i<to); return a; }
@@ -420,7 +421,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       {id:'santi', name:'Santi',  nights:fill(10,5,10)}
     ];
     return {
-      total:1500, start:'2027-01-18', nights:10, rateNow:SENA_RATE,
+      total:1500, start:'2027-01-18', nights:10, rateNow:RATE_NOW,
       people:p,
       payments:[
         {id:uid(), who:'nico',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, note:'Seña'},
@@ -438,6 +439,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   var S;
   try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : null; } catch(e){ S = null; }
   if(!S || !Array.isArray(S.people)) S = defaults();
+  if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 

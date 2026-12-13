@@ -1010,44 +1010,51 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
     }
 
-    var hist = [], putTot = 0, putArs = 0;
-    function money(it){ return it.cur === 'ARS' ? ars(num(it.amount)) : ars(num(it.amount) * c.rate); }
-    function pesosOf(it){ return it.cur === 'ARS' ? num(it.amount) : null; }
+    var hist = [], putTot = 0, tot = {ars:0, usd:0};
+    /* En grande, lo que se pagó en su moneda; abajo, a cuánto equivalía */
+    function money(it){
+      var m = mOf(it), sm;
+      if(it.cur === 'ARS'){
+        var r0 = it.fixed ? num(it.rate) : 0;
+        sm = r0 ? 'Eran ' + usd(m.ars / r0) + ' a ese cambio (' + ars(r0) + ')' : usd(c.rate ? m.ars / c.rate : 0) + ' al cambio de hoy';
+      } else sm = ars(m.usd * c.rate) + ' al cambio de hoy';
+      return {m:m, big:mBig(m), small:sm};
+    }
     S.payments.forEach(function(p){
       if(p.lent === id && p.who !== id && person(p.who)){
-        hist.push({txt:'Seña de ' + nameOf(p.who), sub:'La pusiste vos por ' + nameOf(p.who), v:toUSD(p.amount, p.cur, rateOf(p)), raw:money(p), when:p.when, back:'Ya te la devolvió', out:1});
+        hist.push({txt:'Seña de ' + nameOf(p.who), sub:'La pusiste vos por ' + nameOf(p.who), v:toUSD(p.amount, p.cur, rateOf(p)), mm:money(p), when:p.when, back:'Ya te la devolvió', out:1});
         return;
       }
       if(p.who !== id) return;
       var v = toUSD(p.amount, p.cur, rateOf(p));
       if(p.lent && person(p.lent)){
-        hist.push({txt:'Seña', sub:'Te la prestó ' + nameOf(p.lent), v:v, raw:money(p), pesos:pesosOf(p), when:p.when, back:'Ya se la devolviste'});
+        hist.push({txt:'Seña', sub:'Te la prestó ' + nameOf(p.lent), v:v, mm:money(p), when:p.when, back:'Ya se la devolviste'});
         return;
       }
       var sub = p.own ? 'Su parte, directo al dueño' : (p.para && p.para !== id && person(p.para) ? 'Alquiler, por ' + nameOf(p.para) : 'Alquiler');
-      hist.push({txt:p.own ? 'Al dueño' : (p.note || 'Pago del alquiler'), sub:sub, v:v, raw:money(p), pesos:pesosOf(p), when:p.when});
+      hist.push({txt:p.own ? 'Al dueño' : (p.note || 'Pago del alquiler'), sub:sub, v:v, mm:money(p), when:p.when});
     });
     S.extras.forEach(function(e){
       if(e.payer !== id) return;
       var parts = (e.parts || []).filter(function(x){ return person(x); });
       var v = toUSD(e.amount, e.cur, rateOf(e));
-      hist.push({txt:e.name || 'Gasto', sub:parts.length === 1 && parts[0] !== id ? 'Gasto, por ' + nameOf(parts[0]) : 'Gasto, entre ' + parts.length, v:v, raw:money(e), pesos:pesosOf(e), when:e.when});
+      hist.push({txt:e.name || 'Gasto', sub:parts.length === 1 && parts[0] !== id ? 'Gasto, por ' + nameOf(parts[0]) : 'Gasto, entre ' + parts.length, v:v, mm:money(e), when:e.when});
     });
     S.settles.forEach(function(x){
       if(x.from !== id || !person(x.to)) return;
-      var m = sv(x), pz = m.ars + m.usd * c.rate;
-      hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:m.usd + (c.rate ? m.ars / c.rate : 0), raw:ars(pz), pesos:pz, when:x.when});
+      var m = sv(x);
+      hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:m.usd + (c.rate ? m.ars / c.rate : 0), mm:{m:m, big:mBig(m), small:mSmall(m, c.rate)}, when:x.when});
     });
-    hist.forEach(function(x){ if(x.out) return; putTot += x.v; putArs += x.pesos != null ? x.pesos : x.v * c.rate; });
+    hist.forEach(function(x){ if(x.out) return; putTot += x.v; tot.ars += x.mm.m.ars; tot.usd += x.mm.m.usd; });
     h += '<div class="panel me-hist"><h3>Todo lo que pusiste</h3>';
     if(hist.length){
       h += '<ul class="lines">';
       hist.forEach(function(x){
         h += '<li' + (x.out ? ' class="back"' : '') + '><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + '</small>' +
           (x.back ? '<em class="back-tag">' + CHECK + esc(x.back) + '</em>' : '') + '</span>' +
-          '<b>' + usd(x.v) + '<small>' + x.raw + '</small></b></li>';
+          '<b>' + x.mm.big + '<small>' + x.mm.small + '</small></b></li>';
       });
-      h += '<li class="strong"><span>En total</span><b>' + usd(putTot) + '<small>' + ars(putArs) + '</small></b></li></ul>';
+      h += '<li class="strong"><span>En total</span><b>' + mBig(tot) + '<small>' + (mHas(tot).u ? mSmall(tot, c.rate) : 'Eran ' + usd(putTot) + ' al cambio de cada pago') + '</small></b></li></ul>';
     } else {
       h += '<p class="note">Todavía no pusiste plata.</p>';
     }

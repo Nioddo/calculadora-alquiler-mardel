@@ -116,6 +116,10 @@ textarea{width:100%;min-height:200px;font:inherit;font-size:.9rem;color:var(--in
 .foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .note{font-size:.88rem;color:var(--muted)}
 /* Tutorial */
+.rate-line{margin:4px 0 0;font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rate-line:empty{display:none}
+label.check{display:flex;align-items:center;gap:8px;min-height:38px;align-self:flex-end;font-size:.95rem}
+label.check input{width:20px;height:20px;min-height:0;accent-color:var(--sea)}
 header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
 .help{flex:none;margin-top:6px}
 #tour-block{position:fixed;inset:0;z-index:90}
@@ -192,6 +196,11 @@ body[data-view="person"] .general-only{display:none}
 .me-put,.me-hist{margin-top:14px}
 .me-hist h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 6px}
 .me-hist .note{margin:10px 0 0}
+.me-hist .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.me-hist .lines li>span small{flex-basis:100%}
+.back-tag{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-style:normal;font-size:.8rem;font-weight:600;color:var(--get)}
+.back-tag svg{width:12px;height:12px}
+.me-hist li.back>b{color:var(--muted);font-weight:500}
 .me-put h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0}
 .me-put h3+.note{margin:4px 0 0;max-width:60ch}
 .put-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin-top:14px}
@@ -343,6 +352,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div>
       <h1>Cuentas del alquiler</h1>
       <p class="lead" id="range"></p>
+      <p class="rate-line" id="rate-line"></p>
     </div>
     <button class="btn ghost help" data-act="tutorial">Tutorial</button>
   </header>
@@ -411,6 +421,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       <label class="f">Primera noche<input type="date" data-act="set" data-k="start" id="s-start"></label>
       <label class="f">Cantidad de noches<input type="number" min="1" max="60" step="1" data-act="set" data-k="nights" id="s-nights"></label>
       <label class="f">Cotización de hoy (pesos por dólar)<input type="number" min="0" step="any" data-act="set" data-k="rateNow" id="s-rate"></label>
+      <label class="check"><input type="checkbox" data-act="set" data-k="rateAuto" id="s-rate-auto">Que se actualice sola con el dólar blue</label>
     </div>
   </section>
 
@@ -498,11 +509,11 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       people:p,
       payments:[
         {id:uid(), who:'nico',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Nico, ya devuelta)'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, lent:'nico', note:'Seña (la puso Nico, ya devuelta)'},
         {id:uid(), who:'luca',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Luca, ya devuelta)'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, lent:'luca', note:'Seña (la puso Luca, ya devuelta)'},
         {id:uid(), who:'lucho',  para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Lucho, ya devuelta)'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, lent:'lucho', note:'Seña (la puso Lucho, ya devuelta)'},
         {id:uid(), who:'julian', para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'}
       ],
       extras:[], settles:[], valenSettled:true
@@ -517,9 +528,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
     (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
     if(!S.valenSettled){ // Valen ya devolvió su seña a Nico, Luca y Lucho
-      (S.payments || []).forEach(function(p){ if(p.para === 'valen' && ['nico','luca','lucho'].indexOf(p.who) >= 0){ p.note = 'Seña (la puso ' + nameOf0(p.who) + ', ya devuelta)'; p.who = 'valen'; p.para = ''; } });
+      (S.payments || []).forEach(function(p){ if(p.para === 'valen' && ['nico','luca','lucho'].indexOf(p.who) >= 0){ p.note = 'Seña (la puso ' + nameOf0(p.who) + ', ya devuelta)'; p.lent = p.who; p.who = 'valen'; p.para = ''; } });
       S.valenSettled = true;
     }
+    (S.payments || []).forEach(function(p){ // quién le prestó la seña a Valen (ya devuelta)
+      var m = !p.lent && p.who === 'valen' && /la puso (Nico|Luca|Lucho), ya devuelta/.exec(p.note || '');
+      if(m) p.lent = m[1].toLowerCase();
+    });
     S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
       if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
     });
@@ -558,6 +573,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       ready = true;
       if(data && Array.isArray(data.people)) applyRemote(data);
       else { S = defaults(); migrate(); synced = null; renderAll(); }
+      fetchRate();
       if(window.EventSource){
         var es = new EventSource(DB);
         es.addEventListener('put', function(ev){ try { var m = JSON.parse(ev.data); if(m.path === '/') applyRemote(m.data); else pull(); } catch(e){} });
@@ -683,6 +699,29 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     document.getElementById('s-start').value = S.start;
     document.getElementById('s-nights').value = S.nights;
     document.getElementById('s-rate').value = S.rateNow;
+    document.getElementById('s-rate-auto').checked = S.rateAuto !== false;
+    renderRateLine();
+  }
+
+  /* Cotización automática: dólar blue (venta) de dolarapi.com */
+  var RATE_API = 'https://dolarapi.com/v1/dolares/blue';
+  function renderRateLine(){
+    var el = document.getElementById('rate-line'), t = '';
+    if(S.rateAuto !== false){
+      var d = S.rateAt ? new Date(S.rateAt) : null;
+      t = 'Dólar blue: ' + ars(num(S.rateNow)) + (d && !isNaN(d) ? ', actualizado el ' + d.getDate() + '/' + (d.getMonth() + 1) + ' a las ' + d.toLocaleTimeString('es-AR', {hour:'2-digit', minute:'2-digit', hour12:false}) : '') + '. Se actualiza solo.';
+    } else t = 'Dólar: ' + ars(num(S.rateNow)) + ', cargado a mano.';
+    el.textContent = t;
+  }
+  function fetchRate(){
+    if(S.rateAuto === false) return;
+    fetch(RATE_API, {cache:'no-store'}).then(function(r){ return r.json(); }).then(function(d){
+      var v = num(d && d.venta);
+      if(!(v > 100) || S.rateAuto === false) return;
+      if(Math.abs(v - num(S.rateNow)) < 0.01 && S.rateAt) return;
+      S.rateNow = v; S.rateAt = d.fechaActualizacion || new Date().toISOString();
+      if(typing()) update(); else renderAll();
+    }).catch(function(){});
   }
 
   function renderGrid(){
@@ -929,33 +968,43 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
     }
 
-    var hist = [], putTot = 0;
-    function money(it){ return it.cur === 'ARS' ? ars(num(it.amount)) : usd(num(it.amount)); }
+    var hist = [], putTot = 0, putArs = 0;
+    function money(it){ return it.cur === 'ARS' ? ars(num(it.amount)) : ars(num(it.amount) * c.rate); }
+    function pesosOf(it){ return it.cur === 'ARS' ? num(it.amount) : null; }
     S.payments.forEach(function(p){
+      if(p.lent === id && p.who !== id && person(p.who)){
+        hist.push({txt:'Seña de ' + nameOf(p.who), sub:'La pusiste vos por ' + nameOf(p.who), v:toUSD(p.amount, p.cur, rateOf(p)), raw:money(p), when:p.when, back:'Ya te la devolvió', out:1});
+        return;
+      }
       if(p.who !== id) return;
       var v = toUSD(p.amount, p.cur, rateOf(p));
+      if(p.lent && person(p.lent)){
+        hist.push({txt:'Seña', sub:'Te la prestó ' + nameOf(p.lent), v:v, raw:money(p), pesos:pesosOf(p), when:p.when, back:'Ya se la devolviste'});
+        return;
+      }
       var sub = p.own ? 'Su parte, directo al dueño' : (p.para && p.para !== id && person(p.para) ? 'Alquiler, por ' + nameOf(p.para) : 'Alquiler');
-      hist.push({txt:p.own ? 'Al dueño' : (p.note || 'Pago del alquiler'), sub:sub, v:v, raw:money(p), when:p.when});
+      hist.push({txt:p.own ? 'Al dueño' : (p.note || 'Pago del alquiler'), sub:sub, v:v, raw:money(p), pesos:pesosOf(p), when:p.when});
     });
     S.extras.forEach(function(e){
       if(e.payer !== id) return;
       var parts = (e.parts || []).filter(function(x){ return person(x); });
       var v = toUSD(e.amount, e.cur, rateOf(e));
-      hist.push({txt:e.name || 'Gasto', sub:parts.length === 1 && parts[0] !== id ? 'Gasto, por ' + nameOf(parts[0]) : 'Gasto, entre ' + parts.length, v:v, raw:money(e), when:e.when});
+      hist.push({txt:e.name || 'Gasto', sub:parts.length === 1 && parts[0] !== id ? 'Gasto, por ' + nameOf(parts[0]) : 'Gasto, entre ' + parts.length, v:v, raw:money(e), pesos:pesosOf(e), when:e.when});
     });
     S.settles.forEach(function(x){
       if(x.from !== id || !person(x.to)) return;
       hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:num(x.amt), raw:ars(num(x.amt) * c.rate), when:x.when});
     });
-    hist.forEach(function(x){ putTot += x.v; });
+    hist.forEach(function(x){ if(x.out) return; putTot += x.v; putArs += x.pesos != null ? x.pesos : x.v * c.rate; });
     h += '<div class="panel me-hist"><h3>Todo lo que pusiste</h3>';
     if(hist.length){
       h += '<ul class="lines">';
       hist.forEach(function(x){
-        h += '<li><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + '</small></span>' +
+        h += '<li' + (x.out ? ' class="back"' : '') + '><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + '</small>' +
+          (x.back ? '<em class="back-tag">' + CHECK + esc(x.back) + '</em>' : '') + '</span>' +
           '<b>' + usd(x.v) + '<small>' + x.raw + '</small></b></li>';
       });
-      h += '<li class="strong"><span>En total</span><b>' + usd(putTot) + '<small>' + ars(putTot * c.rate) + '</small></b></li></ul>';
+      h += '<li class="strong"><span>En total</span><b>' + usd(putTot) + '<small>' + ars(putArs) + '</small></b></li></ul>';
     } else {
       h += '<p class="note">Todavía no pusiste plata.</p>';
     }
@@ -1194,7 +1243,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       var k = el.dataset.k;
       if(k === 'start'){ if(el.value) S.start = el.value; else return; }
       else if(k === 'nights'){ if(!el.value) return; S.nights = num(el.value); normalize(); renderGrid(); renderHeaderText(); update(); return; }
-      else S[k] = num(el.value);
+      else if(k === 'rateAuto'){ S.rateAuto = el.checked; renderRateLine(); if(el.checked) fetchRate(); update(); return; }
+      else { S[k] = num(el.value); if(k === 'rateNow'){ S.rateAuto = false; document.getElementById('s-rate-auto').checked = false; renderRateLine(); } }
       if(k === 'start'){ renderGrid(); renderHeaderText(); }
       update(); return;
     }
@@ -1528,6 +1578,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   renderAll();
   connect();
+  setInterval(fetchRate, 30 * 60 * 1000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && ready) fetchRate(); });
 })();
 </script>
 </body>

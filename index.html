@@ -586,6 +586,12 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   var nf0 = new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
   function usd(n){ return 'US$ ' + nf2.format(Math.abs(n) < 0.005 ? 0 : n); }
   function ars(n){ return '$ ' + nf0.format(Math.round(n)); }
+  /* Plata entre ustedes: cada parte queda en la moneda en que se pagó */
+  function sv(x){ return (x.ars != null || x.usd != null) ? {ars:num(x.ars), usd:num(x.usd)} : {ars:0, usd:num(x.amt)}; }
+  function mOf(it){ return it.cur === 'ARS' ? {ars:num(it.amount), usd:0} : {ars:0, usd:num(it.amount)}; }
+  function mHas(m){ return {a:Math.abs(m.ars) >= 0.5, u:Math.abs(m.usd) >= 0.005}; }
+  function mBig(m){ var h = mHas(m); return h.a && h.u ? ars(m.ars) + ' + ' + usd(m.usd) : (h.a ? ars(m.ars) : usd(m.usd)); }
+  function mSmall(m, rate){ var h = mHas(m); return h.a && h.u ? ars(m.ars + m.usd * rate) + ' en total hoy' : (h.a ? 'En pesos' : ars(m.usd * rate) + ' al cambio de hoy'); }
   function num(v){ var x = parseFloat(String(v).replace(',','.')); return isFinite(x) ? x : 0; }
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function rateOf(it){ return it.fixed ? it.rate : S.rateNow; }
@@ -611,10 +617,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var res = S.people.map(function(p){
       return {id:p.id, name:p.name || 'Sin nombre', n:p.nights.filter(Boolean).length, total:0, put:0, borrowed:0, pocket:0, items:[], paidShare:0, pend:0, own:0};
     });
-    var byId = {}; res.forEach(function(r){ byId[r.id] = r; });
+    var byId = {}; res.forEach(function(r){ byId[r.id] = r; r.bA = 0; r.bU = 0; });
     var N = res.reduce(function(a,r){ return a + r.n; }, 0);
 
-    var P = 0, PO = 0, loans = [];
+    var P = 0, PO = 0, PA = 0, PU = 0, loans = [];
     S.payments.forEach(function(pay){
       var v = toUSD(pay.amount, pay.cur, rateOf(pay));
       if(pay.own){ // lo que alguien le pagó al dueño de su propia parte: no se reparte entre todos
@@ -623,13 +629,15 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
         return;
       }
       P += v;
+      var isA = pay.cur === 'ARS', raw = num(pay.amount);
+      if(isA) PA += raw; else PU += raw;
       var ben = (pay.para && byId[pay.para]) ? pay.para : pay.who;
-      if(byId[ben]) byId[ben].put += v;
+      if(byId[ben]){ byId[ben].put += v; if(isA) byId[ben].bA += raw; else byId[ben].bU += raw; }
       if(byId[pay.who]) byId[pay.who].pocket += v;
       if(ben !== pay.who && byId[pay.who] && v > 0){
         var lv = pay.cur === 'ARS' ? toUSD(pay.amount, 'ARS', rate) : v; // lo prestado en pesos se devuelve en pesos
         byId[ben].borrowed += lv;
-        loans.push({from:ben, to:pay.who, amt:lv});
+        loans.push({from:ben, to:pay.who, ars:isA ? raw : 0, usd:isA ? 0 : raw});
       }
     });
 
@@ -638,6 +646,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       r.rent = R * w;
       r.total += R * w;
       r.paidShare += P * w;
+      r.bA -= PA * w; r.bU -= PU * w;
       r.pend += (R - P) * w - r.own;
     });
 
@@ -650,11 +659,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       var W = weights.reduce(function(a,b){ return a+b; }, 0);
       if(!W){ extraWarn.push(e.name || 'Gasto sin nombre'); return; }
       var paid = !!byId[e.payer];
-      if(paid){ byId[e.payer].put += A; byId[e.payer].pocket += A; }
+      var eA = e.cur === 'ARS', eRaw = num(e.amount);
+      if(paid){ byId[e.payer].put += A; byId[e.payer].pocket += A; if(eA) byId[e.payer].bA += eRaw; else byId[e.payer].bU += eRaw; }
       parts.forEach(function(id, k){
         var sh = A * weights[k] / W;
         byId[id].total += sh;
-        if(paid) byId[id].paidShare += sh; else byId[id].pend += sh;
+        if(paid){ byId[id].paidShare += sh; if(eA) byId[id].bA -= eRaw * weights[k] / W; else byId[id].bU -= eRaw * weights[k] / W; }
+        else byId[id].pend += sh;
         byId[id].items.push({name:e.name || 'Gasto extra', amt:sh,
           how:(e.mode === 'nights' ? 'por noches' : 'igual entre ' + parts.length),
           payer:paid ? byId[e.payer].name : ''});
@@ -663,28 +674,50 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     res.forEach(function(r){ r.bal = r.put - r.paidShare; });
 
-    var pairs = {};
-    function add(f, t, a){
-      var k = f + '>' + t, rk = t + '>' + f;
-      if(pairs[rk]){ var rest = pairs[rk] - a; if(rest >= 0) pairs[rk] = rest; else { delete pairs[rk]; pairs[k] = (pairs[k] || 0) - rest; } }
-      else pairs[k] = (pairs[k] || 0) + a;
+    function settle(bal, key, eps){
+      var pairs = {};
+      function add(f, t, a){
+        var k = f + '>' + t, rk = t + '>' + f;
+        if(pairs[rk]){ var rest = pairs[rk] - a; if(rest >= 0) pairs[rk] = rest; else { delete pairs[rk]; pairs[k] = (pairs[k] || 0) - rest; } }
+        else pairs[k] = (pairs[k] || 0) + a;
+      }
+      loans.forEach(function(l){ if(l[key]) add(l.from, l.to, l[key]); });
+      (S.settles || []).forEach(function(x){ var m = sv(x); if(m[key] && byId[x.from] && byId[x.to]) add(x.to, x.from, m[key]); });
+      var deb = res.filter(function(r){ return r[bal] < -eps; }).map(function(r){ return {id:r.id, amt:-r[bal]}; }).sort(function(a,b){ return b.amt-a.amt; });
+      var cre = res.filter(function(r){ return r[bal] >  eps; }).map(function(r){ return {id:r.id, amt: r[bal]}; }).sort(function(a,b){ return b.amt-a.amt; });
+      var i = 0, j = 0;
+      while(i < deb.length && j < cre.length){
+        var x = Math.min(deb[i].amt, cre[j].amt);
+        add(deb[i].id, cre[j].id, x);
+        deb[i].amt -= x; cre[j].amt -= x;
+        if(deb[i].amt < eps) i++;
+        if(cre[j].amt < eps) j++;
+      }
+      return pairs;
     }
-    loans.forEach(function(l){ add(l.from, l.to, l.amt); });
-    (S.settles || []).forEach(function(x){ if(byId[x.from] && byId[x.to]) add(x.to, x.from, num(x.amt)); });
-    var deb = res.filter(function(r){ return r.bal < -0.005; }).map(function(r){ return {id:r.id, amt:-r.bal}; }).sort(function(a,b){ return b.amt-a.amt; });
-    var cre = res.filter(function(r){ return r.bal >  0.005; }).map(function(r){ return {id:r.id, amt: r.bal}; }).sort(function(a,b){ return b.amt-a.amt; });
-    var i = 0, j = 0;
-    while(i < deb.length && j < cre.length){
-      var x = Math.min(deb[i].amt, cre[j].amt);
-      add(deb[i].id, cre[j].id, x);
-      deb[i].amt -= x; cre[j].amt -= x;
-      if(deb[i].amt < 0.005) i++;
-      if(cre[j].amt < 0.005) j++;
+    var pA = settle('bA', 'ars', 0.5), pU = settle('bU', 'usd', 0.005);
+    // une pesos y dólares por pareja; si van en sentidos contrarios, se compensan al cambio de hoy
+    var m = {};
+    function put(k, cur, v){
+      var s2 = k.split('>'), u = s2[0] < s2[1] ? k : s2[1] + '>' + s2[0], sg = u === k ? 1 : -1;
+      m[u] = m[u] || {ars:0, usd:0}; m[u][cur] += sg * v;
     }
+    Object.keys(pA).forEach(function(k){ if(pA[k] >= 0.5) put(k, 'ars', pA[k]); });
+    Object.keys(pU).forEach(function(k){ if(pU[k] >= 0.005) put(k, 'usd', pU[k]); });
     var order = {}; S.people.forEach(function(p, k){ order[p.id] = k; });
-    var tr = Object.keys(pairs).filter(function(k){ return pairs[k] > 0.005; }).map(function(k){
-      var s = k.split('>'); return {f:s[0], t:s[1], from:byId[s[0]].name, to:byId[s[1]].name, amt:pairs[k]};
-    }).sort(function(a,b){ return (order[a.f] - order[b.f]) || (order[a.t] - order[b.t]); });
+    var tr = [];
+    Object.keys(m).forEach(function(u){
+      var s2 = u.split('>'), x = m[u], f = s2[0], t = s2[1];
+      if(x.ars * x.usd < 0){ // sentidos opuestos: se compensa en la moneda que pesa más
+        var eq = x.ars + x.usd * rate;
+        if(Math.abs(x.ars) >= Math.abs(x.usd * rate)) x = {ars:eq, usd:0}; else x = {ars:0, usd:rate ? eq / rate : 0};
+      }
+      if(x.ars < 0 || x.usd < 0){ f = s2[1]; t = s2[0]; x = {ars:-x.ars, usd:-x.usd}; }
+      if(x.ars < 0.5) x.ars = 0; if(x.usd < 0.005) x.usd = 0;
+      if(!x.ars && !x.usd) return;
+      tr.push({f:f, t:t, from:byId[f].name, to:byId[t].name, ars:x.ars, usd:x.usd, amt:x.usd + (rate ? x.ars / rate : 0)});
+    });
+    tr.sort(function(a,b){ return (order[a.f] - order[b.f]) || (order[a.t] - order[b.t]); });
     return {res:res, N:N, P:P + PO, R:R, rate:rate, tr:tr, extraWarn:extraWarn};
   }
 
@@ -895,33 +928,42 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(!r) return;
     var out = c.tr.filter(function(t){ return t.f === id; });
     var inn = c.tr.filter(function(t){ return t.t === id; });
-    var net = r.pend + sum(out) - sum(inn);
+    var nA = 0, nU = r.pend;
+    out.forEach(function(t){ nA += t.ars; nU += t.usd; });
+    inn.forEach(function(t){ nA -= t.ars; nU -= t.usd; });
+    var net = nA + nU * c.rate;
     var lbl, big, cls = '';
-    if(net > 0.005){ lbl = 'Te falta poner en total'; big = usd(net); }
-    else if(net < -0.005){ lbl = 'Te tienen que devolver'; big = usd(-net); cls = ' ok'; }
-    else { lbl = 'Estás al día'; big = usd(0); cls = ' ok'; }
+    if(net > 0.5){ lbl = 'Te falta poner en total'; big = ars(net); }
+    else if(net < -0.5){ lbl = 'Te tienen que devolver'; big = ars(-net); cls = ' ok'; }
+    else { lbl = 'Estás al día'; big = ars(0); cls = ' ok'; }
+    var subTxt = 'No tenés nada para pagar ni para cobrar.';
+    if(Math.abs(net) > 0.5){
+      var hA = Math.abs(nA) >= 0.5, hU = Math.abs(nU) >= 0.005;
+      subTxt = hA && hU ? ars(Math.abs(nA)) + ' en pesos fijos y ' + usd(Math.abs(nU)) + ' al cambio de hoy (' + ars(c.rate) + ').'
+        : hU ? 'Son ' + usd(Math.abs(nU)) + ' al cambio de hoy (' + ars(c.rate) + ').' : 'En pesos: no cambia con el dólar.';
+    }
     var paidPart = Math.max(0, r.total - Math.max(0, r.pend));
     var pctPaid = r.total > 0.005 ? paidPart / r.total * 100 : 0;
 
     function idx(pid){ for(var q = 0; q < c.res.length; q++) if(c.res[q].id === pid) return q; return 0; }
-    function amtCell(v, sign){ return '<b>' + (sign || '') + usd(v) + '<small>' + ars(v * c.rate) + '</small></b>'; }
+    function amtCell(m, sign){ return '<b>' + (sign || '') + mBig(m) + '<small>' + mSmall(m, c.rate) + '</small></b>'; }
 
     var h = '<div class="panel me-hero"><div class="me-top">' +
       '<p class="me-name"><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(r.name) + ', ' + r.n + (r.n === 1 ? ' noche' : ' noches') + '</p>' +
       '<p class="me-label">' + lbl + '</p>' +
       '<p class="me-big' + cls + '">' + big + '</p>' +
-      (Math.abs(net) > 0.005 ? '<p class="me-sub">Son ' + ars(Math.abs(net) * c.rate) + ' al cambio de hoy.</p>' : '<p class="me-sub">No tenés nada para pagar ni para cobrar.</p>') +
+      '<p class="me-sub">' + subTxt + '</p>' +
       '</div><div class="me-tr">';
     var pendExtras = r.items.some(function(it){ return !it.payer; });
     h += '<h3>A quién le tenés que pasar plata</h3>';
     if(out.length || r.pend > 0.005){
       h += '<ul class="lines">';
       out.forEach(function(t){
-        h += '<li class="out pay-line"><span><i class="sw" style="background:' + colorOf(idx(t.t)) + '"></i>A ' + esc(t.to) + '</span>' + amtCell(t.amt) +
-          '<button type="button" class="mark" data-act="mark" data-to="' + esc(t.t) + '" data-amt="' + t.amt + '">Ya se lo pagué</button></li>';
+        h += '<li class="out pay-line"><span><i class="sw" style="background:' + colorOf(idx(t.t)) + '"></i>A ' + esc(t.to) + '</span>' + amtCell(t) +
+          '<button type="button" class="mark" data-act="mark" data-to="' + esc(t.t) + '" data-ars="' + t.ars + '" data-usd="' + t.usd + '">Ya se lo pagué</button></li>';
       });
-      if(r.pend > 0.005) h += '<li class="out pay-line"><span>Al dueño<small>Tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : '') + '</small></span>' + amtCell(r.pend) +
-        '<button type="button" class="mark" data-act="mark" data-to="" data-amt="' + r.pend + '">Ya se lo pagué</button></li>';
+      if(r.pend > 0.005) h += '<li class="out pay-line"><span>Al dueño<small>Tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : '') + '</small></span>' + amtCell({ars:0, usd:r.pend}) +
+        '<button type="button" class="mark" data-act="mark" data-to="" data-ars="0" data-usd="' + r.pend + '">Ya se lo pagué</button></li>';
       h += '</ul>';
     } else {
       h += '<p class="note">A nadie: no tenés nada para pagar.</p>';
@@ -929,19 +971,19 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(inn.length){
       h += '<h3>Te tienen que pasar</h3><ul class="lines">';
       inn.forEach(function(t){
-        h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t.amt, '+ ') + '</li>';
+        h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t, '+ ') + '</li>';
       });
       h += '</ul>';
     }
     var paid = [];
-    S.payments.forEach(function(p){ if(p.own && p.who === id) paid.push({kind:'pay', id:p.id, txt:'Al dueño', amt:toUSD(p.amount, p.cur, rateOf(p)), when:p.when}); });
-    S.settles.forEach(function(x){ if(x.from === id && person(x.to)) paid.push({kind:'settle', id:x.id, txt:'A ' + nameOf(x.to), amt:num(x.amt), when:x.when}); });
+    S.payments.forEach(function(p){ if(p.own && p.who === id) paid.push({kind:'pay', id:p.id, txt:'Al dueño', m:mOf(p), when:p.when}); });
+    S.settles.forEach(function(x){ if(x.from === id && person(x.to)) paid.push({kind:'settle', id:x.id, txt:'A ' + nameOf(x.to), m:sv(x), when:x.when}); });
     if(paid.length){
       h += '<h3>Ya pagaste</h3><ul class="lines">';
       paid.forEach(function(x){
         h += '<li class="done"><span>' + esc(x.txt) + '<small>' + (x.when ? 'Marcado el ' + esc(x.when) + ' · ' : '') +
           '<button type="button" class="del undo" data-act="unmark" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Deshacer</button></small></span>' +
-          '<b><span class="done-tag">' + CHECK + usd(x.amt) + '</span><small>' + ars(x.amt * c.rate) + '</small></b></li>';
+          '<b><span class="done-tag">' + CHECK + mBig(x.m) + '</span><small>' + mSmall(x.m, c.rate) + '</small></b></li>';
       });
       h += '</ul>';
     }
@@ -950,7 +992,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '<h3>Ya te pagaron</h3><ul class="lines">';
       got.forEach(function(x){
         h += '<li class="done"><span>' + esc(nameOf(x.from)) + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span>' +
-          '<b><span class="done-tag">' + CHECK + usd(num(x.amt)) + '</span><small>' + ars(num(x.amt) * c.rate) + '</small></b></li>';
+          '<b><span class="done-tag">' + CHECK + mBig(sv(x)) + '</span><small>' + mSmall(sv(x), c.rate) + '</small></b></li>';
       });
       h += '</ul>';
     }
@@ -993,7 +1035,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     });
     S.settles.forEach(function(x){
       if(x.from !== id || !person(x.to)) return;
-      hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:num(x.amt), raw:ars(num(x.amt) * c.rate), when:x.when});
+      var m = sv(x), pz = m.ars + m.usd * c.rate;
+      hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:m.usd + (c.rate ? m.ars / c.rate : 0), raw:ars(pz), pesos:pz, when:x.when});
     });
     hist.forEach(function(x){ if(x.out) return; putTot += x.v; putArs += x.pesos != null ? x.pesos : x.v * c.rate; });
     h += '<div class="panel me-hist"><h3>Todo lo que pusiste</h3>';
@@ -1009,8 +1052,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '<p class="note">Todavía no pusiste plata.</p>';
     }
     if(got.length){
-      var gotTot = 0; got.forEach(function(x){ gotTot += num(x.amt); });
-      h += '<p class="note">Además te devolvieron ' + usd(gotTot) + ' (está en <b>Ya te pagaron</b>).</p>';
+      var gotT = {ars:0, usd:0}; got.forEach(function(x){ var m = sv(x); gotT.ars += m.ars; gotT.usd += m.usd; });
+      h += '<p class="note">Además te devolvieron ' + mBig(gotT) + ' (está en <b>Ya te pagaron</b>).</p>';
     }
     h += '</div>';
 
@@ -1048,13 +1091,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var rows = [];
     S.payments.forEach(function(p){
       if(p.own || p.who !== id || !p.tab) return;
-      rows.push({kind:'pay', id:p.id, txt:(p.note || 'Alquiler'), sub:(p.para && person(p.para) ? 'Por ' + nameOf(p.para) : 'Por todos'), amt:toUSD(p.amount, p.cur, rateOf(p)), when:p.when});
+      rows.push({kind:'pay', id:p.id, txt:(p.note || 'Alquiler'), sub:(p.para && person(p.para) ? 'Por ' + nameOf(p.para) : 'Por todos'), m:mOf(p), when:p.when});
     });
     S.extras.forEach(function(e){
       if(e.payer !== id || !e.tab) return;
       var parts = (e.parts || []).filter(function(x){ return person(x); });
       var sub = parts.length === 1 && parts[0] !== id ? 'Por ' + nameOf(parts[0]) : 'Por todos, entre ' + parts.length;
-      rows.push({kind:'extra', id:e.id, txt:(e.name || 'Gasto'), sub:sub, amt:toUSD(e.amount, e.cur, rateOf(e)), when:e.when});
+      rows.push({kind:'extra', id:e.id, txt:(e.name || 'Gasto'), sub:sub, m:mOf(e), when:e.when});
     });
     var h = '';
     if(rows.length){
@@ -1062,7 +1105,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       rows.forEach(function(x){
         h += '<li class="done"><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + ' · ' +
           '<button type="button" class="del undo" data-act="unmark" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Deshacer</button></small></span>' +
-          '<b><span class="done-tag">' + CHECK + usd(x.amt) + '</span><small>' + ars(x.amt * c.rate) + '</small></b></li>';
+          '<b><span class="done-tag">' + CHECK + mBig(x.m) + '</span><small>' + mSmall(x.m, c.rate) + '</small></b></li>';
       });
       h += '</ul>';
     }
@@ -1102,12 +1145,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     var t = '<thead><tr><th>Persona</th><th>Noches</th><th>Le toca en total</th><th>Ya puso</th><th>Saldo</th><th>Falta pagar</th></tr></thead><tbody>';
     c.res.forEach(function(r, k){
-      var cls = r.bal > 0.005 ? 'pos' : (r.bal < -0.005 ? 'neg' : '');
-      var balTxt = r.bal > 0.005 ? 'Le deben' : (r.bal < -0.005 ? 'Debe' : 'A mano');
+      var bT = r.bA + r.bU * c.rate;
+      var cls = bT > 0.5 ? 'pos' : (bT < -0.5 ? 'neg' : '');
+      var balTxt = bT > 0.5 ? 'Le deben' : (bT < -0.5 ? 'Debe' : 'A mano');
       t += '<tr><td class="name"><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(r.name) + '</td><td>' + r.n + '</td>' +
         '<td>' + usd(r.total) + '<small>' + ars(r.total * c.rate) + '</small></td>' +
         '<td>' + usd(r.put) + (r.borrowed > 0.005 ? '<small>' + usd(r.borrowed) + ' prestado</small>' : '') + '</td>' +
-        '<td class="' + cls + '">' + usd(Math.abs(r.bal)) + '<small>' + balTxt + '</small></td>' +
+        '<td class="' + cls + '">' + mBig({ars:Math.abs(r.bA), usd:Math.abs(r.bU)}) + '<small>' + balTxt + '</small></td>' +
         '<td><b>' + usd(r.pend) + '</b><small>' + ars(r.pend * c.rate) + '</small></td></tr>';
     });
     t += '</tbody>';
@@ -1119,7 +1163,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     } else {
       tl.innerHTML = c.tr.map(function(x){
         return '<li><span class="t-who"><b>' + esc(x.from) + '</b> le pasa a <b>' + esc(x.to) + '</b></span>' +
-          '<span class="t-amt">' + usd(x.amt) + '<small>' + ars(x.amt * c.rate) + '</small></span></li>';
+          '<span class="t-amt">' + mBig(x) + '<small>' + mSmall(x, c.rate) + '</small></span></li>';
       }).join('');
     }
     var sd = document.getElementById('settled');
@@ -1127,7 +1171,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var ownP = S.payments.filter(function(p){ return p.own && person(p.who); });
     if(done.length || ownP.length){
       sd.innerHTML = '<h3 class="sub">Ya pagado</h3><div class="panel"><ul class="lines">' +
-        done.map(function(x){ return '<li class="done"><span><b>' + esc(nameOf(x.from)) + '</b> le pagó a <b>' + esc(nameOf(x.to)) + '</b>' + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + usd(num(x.amt)) + '</span></b></li>'; }).join('') +
+        done.map(function(x){ return '<li class="done"><span><b>' + esc(nameOf(x.from)) + '</b> le pagó a <b>' + esc(nameOf(x.to)) + '</b>' + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + mBig(sv(x)) + '</span></b></li>'; }).join('') +
         ownP.map(function(p){ return '<li class="done"><span><b>' + esc(nameOf(p.who)) + '</b> le pagó al dueño' + (p.when ? '<small>Marcado el ' + esc(p.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + usd(toUSD(p.amount, p.cur, rateOf(p))) + '</span></b></li>'; }).join('') +
         '</ul></div>';
     } else sd.innerHTML = '';
@@ -1144,11 +1188,11 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     lines.push('');
     lines.push('Para quedar a mano con lo ya pagado:');
     if(!c.tr.length) lines.push('- Todos a mano');
-    c.tr.forEach(function(x){ lines.push('- ' + x.from + ' le pasa a ' + x.to + ': ' + usd(x.amt) + ' / ' + ars(x.amt * c.rate)); });
+    c.tr.forEach(function(x){ lines.push('- ' + x.from + ' le pasa a ' + x.to + ': ' + mBig(x) + (x.usd ? ' (' + mSmall(x, c.rate) + ')' : '')); });
     lines.push('');
     if(done.length || ownP.length){
       lines.push('Ya pagado:');
-      done.forEach(function(x){ lines.push('- ' + nameOf(x.from) + ' le pagó a ' + nameOf(x.to) + ': ' + usd(num(x.amt))); });
+      done.forEach(function(x){ lines.push('- ' + nameOf(x.from) + ' le pagó a ' + nameOf(x.to) + ': ' + mBig(sv(x))); });
       ownP.forEach(function(p){ lines.push('- ' + nameOf(p.who) + ' le pagó al dueño: ' + usd(toUSD(p.amount, p.cur, rateOf(p)))); });
       lines.push('');
     }
@@ -1484,10 +1528,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(act === 'mark'){
       var me = viewId(); if(!me) return;
       arm(el, function(){
-        var amt = Math.round(num(el.dataset.amt) * 100) / 100, to = el.dataset.to;
-        if(amt <= 0) return;
-        if(to) S.settles.push({id:uid(), from:me, to:to, amt:amt, when:today()});
-        else S.payments.push({id:uid(), who:me, para:'', amount:amt, cur:'USD', own:true, when:today(), note:'Le pagó su parte al dueño'});
+        var a = Math.round(num(el.dataset.ars)), u = Math.round(num(el.dataset.usd) * 100) / 100, to = el.dataset.to;
+        if(a <= 0 && u <= 0) return;
+        if(to) S.settles.push({id:uid(), from:me, to:to, ars:a, usd:u, amt:u + (num(S.rateNow) ? a / num(S.rateNow) : 0), when:today()});
+        else S.payments.push({id:uid(), who:me, para:'', amount:u, cur:'USD', own:true, when:today(), note:'Le pagó su parte al dueño'});
         armed = null; renderPayments(); update();
       });
       return;

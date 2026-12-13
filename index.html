@@ -189,6 +189,18 @@ body[data-view="person"] .general-only{display:none}
 .me-hero .bar{height:14px}
 .me-progress{font-size:.85rem;color:var(--muted);margin:6px 0 0}
 .me-ticket{margin-top:14px;display:grid;gap:16px}
+.me-put{margin-top:14px;padding:22px}
+.me-put h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0}
+.me-put h3+.note{margin:4px 0 0;max-width:60ch}
+.put-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin-top:14px}
+.put-form .grow{flex:1 1 180px}
+.put-form .grow input{width:100%}
+.put-err{margin:8px 0 0;font-size:.88rem;color:var(--owe)}
+.put-err:empty{display:none}
+.me-put .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.me-put .lines li>span small{flex-basis:100%}
+.me-put h4{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;margin:20px 0 2px}
+@media (max-width:560px){.put-form label.f{flex:1 1 100%}.put-form select,.put-form input{width:100%}.put-form .btn{flex:1 1 100%}}
 .me-ticket h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 8px}
 .me-ticket .btn{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
 .me-ticket b small{font-weight:500}
@@ -332,7 +344,24 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   </header>
   <nav class="views" id="views" aria-label="Elegí la vista"></nav>
   <p class="lock-note general-only">Esta pestaña es para mirar las cuentas del grupo. Si ya pagaste algo, marcalo desde la pestaña con tu nombre.</p>
-  <section class="person-only" id="me" aria-live="polite"></section>
+  <section class="person-only" id="me-wrap">
+    <div id="me" aria-live="polite"></div>
+    <div class="panel me-put" id="me-put">
+      <h3>¿Pusiste plata por alguien?</h3>
+      <p class="note">Anotá si pagaste algo por otro o por todo el grupo: alquiler, súper, limpieza. Se suma a las cuentas de todos.</p>
+      <form class="put-form" id="put-form" novalidate>
+        <label class="f">Por quién<select id="put-for"></select></label>
+        <label class="f">En qué<select id="put-what"><option value="extra">Un gasto (súper, limpieza…)</option><option value="rent">El alquiler</option></select></label>
+        <label class="f">Monto<input id="put-amt" type="number" min="0" step="any" inputmode="decimal" autocomplete="off"></label>
+        <label class="f">Moneda<select id="put-cur"><option value="ARS">Pesos</option><option value="USD">Dólares</option></select></label>
+        <label class="f grow">Detalle<input id="put-note" placeholder="Súper del martes" autocomplete="off"></label>
+        <button class="btn" type="submit">Anotar</button>
+      </form>
+      <p class="put-err" id="put-err" role="alert"></p>
+      <div id="put-list"></div>
+    </div>
+    <div id="me-more"></div>
+  </section>
 
   <section class="general-only" id="sec-noches" aria-labelledby="h-noches">
     <div class="sec-head">
@@ -881,6 +910,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '</ul>';
     }
     h += '</div></div>';
+    document.getElementById('me').innerHTML = h;
+    h = '';
+    renderPut(c, id);
 
     var tk = TICKETS[id];
     if(tk){
@@ -910,7 +942,40 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       chips += '<span>' + esc(d.toLocaleDateString('es-AR', {weekday:'short'}).replace('.', '')) + ' ' + d.getDate() + '</span>';
     });
     h += '<div class="panel"><h3>Tus noches</h3><div class="night-chips">' + (chips || '<p class="note">Todavía no tenés noches marcadas.</p>') + '</div></div></div>';
-    document.getElementById('me').innerHTML = h;
+    document.getElementById('me-more').innerHTML = h;
+  }
+
+  function renderPut(c, id){
+    var sel = document.getElementById('put-for');
+    var prev = sel.getAttribute('data-me') === id ? sel.value : 'all';
+    var opts = '<option value="all">Por todos</option>';
+    S.people.forEach(function(p){ if(p.id !== id) opts += '<option value="' + esc(p.id) + '">Por ' + esc(p.name || 'Sin nombre') + '</option>'; });
+    if(sel.innerHTML !== opts) sel.innerHTML = opts;
+    sel.value = (prev === 'all' || (person(prev) && prev !== id)) ? prev : 'all';
+    sel.setAttribute('data-me', id);
+
+    var rows = [];
+    S.payments.forEach(function(p){
+      if(p.own || p.who !== id || !p.tab) return;
+      rows.push({kind:'pay', id:p.id, txt:(p.note || 'Alquiler'), sub:(p.para && person(p.para) ? 'Por ' + nameOf(p.para) : 'Por todos'), amt:toUSD(p.amount, p.cur, rateOf(p)), when:p.when});
+    });
+    S.extras.forEach(function(e){
+      if(e.payer !== id || !e.tab) return;
+      var parts = (e.parts || []).filter(function(x){ return person(x); });
+      var sub = parts.length === 1 && parts[0] !== id ? 'Por ' + nameOf(parts[0]) : 'Por todos, entre ' + parts.length;
+      rows.push({kind:'extra', id:e.id, txt:(e.name || 'Gasto'), sub:sub, amt:toUSD(e.amount, e.cur, rateOf(e)), when:e.when});
+    });
+    var h = '';
+    if(rows.length){
+      h += '<h4>Lo que anotaste</h4><ul class="lines">';
+      rows.forEach(function(x){
+        h += '<li class="done"><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + ' · ' +
+          '<button type="button" class="del undo" data-act="unmark" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Deshacer</button></small></span>' +
+          '<b><span class="done-tag">' + CHECK + usd(x.amt) + '</span><small>' + ars(x.amt * c.rate) + '</small></b></li>';
+      });
+      h += '</ul>';
+    }
+    document.getElementById('put-list').innerHTML = h;
   }
 
   function update(){
@@ -1183,16 +1248,20 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
      b:'<ul><li><b>Ya se lo pagué:</b> cuando hiciste la transferencia, tocalo y después tocá de nuevo para confirmar. Se descuenta de lo que debés y lo ven todos al toque.</li>' +
        '<li><b>Ya pagaste:</b> la lista de lo que marcaste, con la fecha. Si te equivocaste, tocá <b>Deshacer</b> (también dos veces).</li>' +
        '<li><b>Ya te pagaron:</b> lo que los demás marcaron que te pasaron a vos.</li></ul>'},
-    {v:1, sel:'#me .me-ticket', t:'Tu pantalla: tu pasaje de tren',
+    {v:1, sel:'#me-put', t:'Tu pantalla: si pusiste plata por alguien',
+     b:'<ul><li><b>Por quién:</b> por todos (se reparte entre los que duermen) o por una persona (te lo devuelve entera).</li>' +
+       '<li><b>En qué:</b> un gasto como el súper o la limpieza, o una parte del alquiler que le pagaste al dueño.</li>' +
+       '<li><b>Anotar:</b> se suma a las cuentas y a todos les cambia lo que deben. Lo que anotaste aparece abajo, con <b>Deshacer</b>.</li></ul>'},
+    {v:1, sel:'#me-more .me-ticket', t:'Tu pantalla: tu pasaje de tren',
      b:'<ul><li><b>Ida y vuelta:</b> día, hora, coche y asiento de cada tren.</li>' +
        '<li><b>Abrir pasaje (PDF):</b> abre tu pasaje para mostrarlo en el tren. Te pide una contraseña.</li></ul>' +
        '<p>Si no tenés pasaje cargado, este recuadro no aparece.</p>'},
-    {v:1, sel:'#me .me-grid > .panel:nth-child(1)', t:'Tu pantalla: de dónde sale',
+    {v:1, sel:'#me-more .me-grid > .panel:nth-child(1)', t:'Tu pantalla: de dónde sale',
      b:'<ul><li><b>Alquiler:</b> tus noches sobre el total de noches del grupo.</li>' +
        '<li><b>Gastos extra:</b> tu parte de cada uno, cómo se reparte y quién lo pagó.</li>' +
        '<li><b>Te toca en total:</b> la suma de lo anterior.</li>' +
        '<li><b>Pusiste de tu bolsillo:</b> lo que ya pagaste vos. <b>Pusieron por vos:</b> lo que otros pagaron a tu nombre.</li></ul>'},
-    {v:1, sel:'#me .me-grid > .panel:nth-child(2)', t:'Tu pantalla: tus noches',
+    {v:1, sel:'#me-more .me-grid > .panel:nth-child(2)', t:'Tu pantalla: tus noches',
      b:'<p>Los días que te quedás, tal como los marcaron en la pestaña General.</p>'},
     {sel:'', t:'Ojo con esto',
      b:'<p>Todo se guarda para todos: lo que marcás en tu pestaña lo ven los demás al instante, desde su celu o su compu.</p>' +
@@ -1281,6 +1350,35 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     armed = btn;
   }
 
+  document.getElementById('put-form').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var me = viewId(); if(!me) return;
+    var amtEl = document.getElementById('put-amt'), err = document.getElementById('put-err');
+    var amt = num(amtEl.value);
+    if(!(amt > 0)){ err.textContent = 'Poné cuánto pusiste.'; amtEl.focus(); return; }
+    err.textContent = '';
+    var forId = document.getElementById('put-for').value;
+    var what = document.getElementById('put-what').value;
+    var cur = document.getElementById('put-cur').value;
+    var note = document.getElementById('put-note').value.trim();
+    var base = {id:uid(), amount:amt, cur:cur, rate:S.rateNow, fixed:cur === 'ARS', when:today(), tab:1};
+    if(forId !== 'all' && !person(forId)) forId = 'all';
+    if(what === 'rent'){
+      base.who = me; base.para = forId === 'all' ? '' : forId;
+      base.note = note || ('Alquiler ' + (forId === 'all' ? 'por todos' : 'por ' + nameOf(forId)));
+      S.payments.push(base);
+    } else {
+      base.name = note || 'Gasto'; base.payer = me; base.mode = 'equal';
+      base.parts = forId === 'all'
+        ? S.people.filter(function(p){ return p.nights.some(Boolean); }).map(function(p){ return p.id; })
+        : [forId];
+      S.extras.push(base);
+    }
+    amtEl.value = ''; document.getElementById('put-note').value = '';
+    renderPayments(); renderExtras(); update();
+  });
+  document.getElementById('put-amt').addEventListener('input', function(){ document.getElementById('put-err').textContent = ''; });
+
   document.addEventListener('click', function(ev){
     var el = ev.target.closest('[data-act]'); if(!el) return;
     var act = el.dataset.act;
@@ -1300,8 +1398,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       arm(el, function(){
         var id = el.dataset.id;
         if(el.dataset.kind === 'settle') S.settles = S.settles.filter(function(x){ return x.id !== id; });
+        else if(el.dataset.kind === 'extra') S.extras = S.extras.filter(function(e){ return e.id !== id; });
         else S.payments = S.payments.filter(function(p){ return p.id !== id; });
-        armed = null; renderPayments(); update();
+        armed = null; renderPayments(); renderExtras(); update();
       });
       return;
     }

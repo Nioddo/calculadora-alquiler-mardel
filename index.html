@@ -198,7 +198,8 @@ body[data-view="person"] .general-only{display:none}
 .put-form .grow{flex:1 1 180px}
 .put-form .grow input{width:100%}
 .put-err{margin:8px 0 0;font-size:.88rem;color:var(--owe)}
-.put-err:empty{display:none}
+.put-err:empty,.put-eq:empty{display:none}
+.put-eq{margin:10px 0 0}
 .me-put .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .me-put .lines li>span small{flex-basis:100%}
 .me-put h4{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;margin:20px 0 2px}
@@ -360,6 +361,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
         <label class="f grow">Detalle<input id="put-note" placeholder="Súper del martes" autocomplete="off"></label>
         <button class="btn" type="submit">Anotar</button>
       </form>
+      <p class="note put-eq" id="put-eq" aria-live="polite"></p>
       <p class="put-err" id="put-err" role="alert"></p>
       <div id="put-list"></div>
     </div>
@@ -609,8 +611,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       if(byId[ben]) byId[ben].put += v;
       if(byId[pay.who]) byId[pay.who].pocket += v;
       if(ben !== pay.who && byId[pay.who] && v > 0){
-        byId[ben].borrowed += v;
-        loans.push({from:ben, to:pay.who, amt:v});
+        var lv = pay.cur === 'ARS' ? toUSD(pay.amount, 'ARS', rate) : v; // lo prestado en pesos se devuelve en pesos
+        byId[ben].borrowed += lv;
+        loans.push({from:ben, to:pay.who, amt:lv});
       }
     });
 
@@ -1400,7 +1403,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var what = document.getElementById('put-what').value;
     var cur = document.getElementById('put-cur').value;
     var note = document.getElementById('put-note').value.trim();
-    var base = {id:uid(), amount:amt, cur:cur, rate:S.rateNow, fixed:cur === 'ARS', when:today(), tab:1};
+    var base = {id:uid(), amount:amt, cur:cur, rate:S.rateNow, fixed:cur === 'ARS' && what === 'rent', when:today(), tab:1};
     if(forId !== 'all' && !person(forId)) forId = 'all';
     if(what === 'rent'){
       base.who = me; base.para = forId === 'all' ? '' : forId;
@@ -1413,10 +1416,16 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
         : [forId];
       S.extras.push(base);
     }
-    amtEl.value = ''; document.getElementById('put-note').value = '';
+    amtEl.value = ''; document.getElementById('put-note').value = ''; putEq();
     renderPayments(); renderExtras(); update();
   });
-  document.getElementById('put-amt').addEventListener('input', function(){ document.getElementById('put-err').textContent = ''; });
+  function putEq(){
+    var a = num(document.getElementById('put-amt').value), cur = document.getElementById('put-cur').value, r = num(S.rateNow), t = '';
+    if(a > 0 && r > 0) t = cur === 'ARS' ? ars(a) + ' son ' + usd(a / r) + ' al cambio de hoy ($ ' + nf2.format(r) + ').' : usd(a) + ' son ' + ars(a * r) + ' al cambio de hoy ($ ' + nf2.format(r) + ').';
+    document.getElementById('put-eq').textContent = t;
+  }
+  document.getElementById('put-amt').addEventListener('input', function(){ document.getElementById('put-err').textContent = ''; putEq(); });
+  document.getElementById('put-cur').addEventListener('change', putEq);
 
   document.addEventListener('click', function(ev){
     var el = ev.target.closest('[data-act]'); if(!el) return;

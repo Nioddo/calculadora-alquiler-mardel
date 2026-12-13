@@ -144,6 +144,28 @@ header.top{display:flex;justify-content:space-between;align-items:flex-start;gap
 .person-only{display:none}
 body[data-view="person"] .person-only{display:block}
 body[data-view="person"] .general-only{display:none}
+/* General solo para mirar */
+.lock-note{display:none;margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--sea-soft);color:var(--ink);font-size:.95rem}
+.lock-note a{color:inherit;font-weight:600}
+:root[data-locked] body:not([data-view="person"]) .lock-note{display:block}
+:root[data-locked] .general-only .row-add,:root[data-locked] .general-only .del{display:none}
+:root[data-locked] .general-only :is(input,select):disabled{background:transparent;border-color:transparent;color:var(--ink);-webkit-text-fill-color:var(--ink);opacity:1;appearance:none;-webkit-appearance:none;padding-left:0;padding-right:0;cursor:default}
+:root[data-locked] .night:disabled{cursor:default}
+:root[data-locked] .night:disabled:hover{border-color:var(--line)}
+:root[data-locked] .night.on:disabled:hover{border-color:var(--sun)}
+:root[data-locked] .chip:disabled{cursor:default}
+:root[data-locked] .chip:not(.on):disabled{display:none}
+/* Marcar pagos desde tu pestaña */
+.lines li.pay-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+.mark{grid-column:1/-1;justify-self:end;background:transparent;color:var(--sea);border:1.5px solid var(--sea);border-radius:10px;padding:6px 14px;min-height:40px;font-weight:600;font-size:.92rem;transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 160ms ease,color 160ms ease}
+.mark:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.mark:hover{background:var(--sea-soft)}}
+.mark.armed{background:var(--sea);color:var(--surface);border-color:var(--sea)}
+.lines li.done span{color:var(--muted)}
+.lines li.done b{color:var(--get);font-weight:600}
+.lines li.done .undo{padding:2px 0;font-size:.8rem}
+.done-tag{display:inline-flex;align-items:center;gap:5px;color:var(--get);font-weight:600}
+.done-tag svg{flex:none}
 .me-hero{padding:22px;display:grid;gap:18px}
 .me-tr{border-top:1px solid var(--line);padding-top:16px}
 .me-tr h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 4px}
@@ -309,13 +331,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <button class="btn ghost help" data-act="tutorial">Tutorial</button>
   </header>
   <nav class="views" id="views" aria-label="Elegí la vista"></nav>
+  <p class="lock-note general-only">Esta pestaña es para mirar las cuentas del grupo. Si ya pagaste algo, marcalo desde la pestaña con tu nombre.</p>
   <section class="person-only" id="me" aria-live="polite"></section>
 
   <section class="general-only" id="sec-noches" aria-labelledby="h-noches">
     <div class="sec-head">
       <div>
         <h2 id="h-noches">Las noches de cada uno</h2>
-        <p>Tocá cada noche para marcar o desmarcar quién duerme. El alquiler se reparte por noche dormida.</p>
+        <p>En amarillo, las noches que duerme cada uno. El alquiler se reparte por noche dormida.</p>
       </div>
     </div>
     <div class="panel">
@@ -361,7 +384,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div class="sec-head">
       <div>
         <h2 id="h-pagos">Pagos del alquiler</h2>
-        <p>Lo que cada uno ya le pagó al dueño. Si pagaron en pesos, se pasa a dólares con la cotización de hoy (las señas quedan a la cotización a la que se pagaron). Si alguien puso plata por otro, cargalo aparte a nombre de esa persona: queda debiéndosela.</p>
+        <p>Lo que cada uno ya le pagó al dueño. Lo que se pagó en pesos se pasa a dólares con la cotización de hoy (las señas quedan a la cotización a la que se pagaron). Cuando alguien marca en su pestaña que le pagó al dueño, aparece acá.</p>
       </div>
     </div>
     <div class="items" id="payments"></div>
@@ -373,7 +396,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div class="sec-head">
       <div>
         <h2 id="h-extras">Gastos extra</h2>
-        <p>Limpieza, sábanas, lo que sea. Elegí entre quiénes se reparte y si va igual para todos o por noches.</p>
+        <p>Limpieza, sábanas, lo que sea: entre quiénes se reparte y si va igual para todos o por noches.</p>
       </div>
     </div>
     <div class="items" id="extras"></div>
@@ -401,6 +424,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     <h3 class="sub" id="h-tr">Para quedar a mano con lo ya pagado</h3>
     <ul class="transfers" id="transfers" aria-labelledby="h-tr"></ul>
+    <div id="settled"></div>
 
     <h3 class="sub">Resumen para mandar al grupo</h3>
     <textarea id="summary" readonly aria-label="Resumen en texto"></textarea>
@@ -417,6 +441,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   var SENA_RATE = 1493.3333;
   var RATE_NOW = 1680; // dólar blue venta, 12/12/2026
   var uid = function(){ return Math.random().toString(36).slice(2,9); };
+  // La pestaña General es solo para mirar. Con ?editar en el link se puede editar todo.
+  var LOCKED = !/[?&]editar(=|&|$)/.test(location.search);
+  if(LOCKED) document.documentElement.setAttribute('data-locked', '');
+  var EDIT_ACTS = {set:1, name:1, pay:1, ext:1, night:1, addperson:1, delperson:1, addpay:1, delpay:1, addextra:1, delextra:1, part:1, reset:1};
 
   function fill(n, from, to){ var a=[]; for(var i=0;i<n;i++) a.push(i>=from && i<to); return a; }
 
@@ -443,7 +471,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
         {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Lucho, ya devuelta)'},
         {id:uid(), who:'julian', para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'}
       ],
-      extras:[], valenSettled:true
+      extras:[], settles:[], valenSettled:true
     };
   }
 
@@ -451,7 +479,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : null; } catch(e){ S = null; }
   if(!S || !Array.isArray(S.people)) S = defaults();
   function migrate(){
-    S.payments = S.payments || []; S.extras = S.extras || [];
+    S.payments = S.payments || []; S.extras = S.extras || []; S.settles = S.settles || [];
     if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
     (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
     if(!S.valenSettled){ // Valen ya devolvió su seña a Nico, Luca y Lucho
@@ -531,14 +559,19 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   function compute(){
     var R = num(S.total), rate = num(S.rateNow);
     var res = S.people.map(function(p){
-      return {id:p.id, name:p.name || 'Sin nombre', n:p.nights.filter(Boolean).length, total:0, put:0, borrowed:0, pocket:0, items:[], paidShare:0, pend:0};
+      return {id:p.id, name:p.name || 'Sin nombre', n:p.nights.filter(Boolean).length, total:0, put:0, borrowed:0, pocket:0, items:[], paidShare:0, pend:0, own:0};
     });
     var byId = {}; res.forEach(function(r){ byId[r.id] = r; });
     var N = res.reduce(function(a,r){ return a + r.n; }, 0);
 
-    var P = 0, loans = [];
+    var P = 0, PO = 0, loans = [];
     S.payments.forEach(function(pay){
       var v = toUSD(pay.amount, pay.cur, rateOf(pay));
+      if(pay.own){ // lo que alguien le pagó al dueño de su propia parte: no se reparte entre todos
+        PO += v;
+        if(byId[pay.who]){ byId[pay.who].own += v; byId[pay.who].put += v; byId[pay.who].pocket += v; byId[pay.who].paidShare += v; }
+        return;
+      }
       P += v;
       var ben = (pay.para && byId[pay.para]) ? pay.para : pay.who;
       if(byId[ben]) byId[ben].put += v;
@@ -554,7 +587,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       r.rent = R * w;
       r.total += R * w;
       r.paidShare += P * w;
-      r.pend += (R - P) * w;
+      r.pend += (R - P) * w - r.own;
     });
 
     var extraWarn = [];
@@ -586,6 +619,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       else pairs[k] = (pairs[k] || 0) + a;
     }
     loans.forEach(function(l){ add(l.from, l.to, l.amt); });
+    (S.settles || []).forEach(function(x){ if(byId[x.from] && byId[x.to]) add(x.to, x.from, num(x.amt)); });
     var deb = res.filter(function(r){ return r.bal < -0.005; }).map(function(r){ return {id:r.id, amt:-r.bal}; }).sort(function(a,b){ return b.amt-a.amt; });
     var cre = res.filter(function(r){ return r.bal >  0.005; }).map(function(r){ return {id:r.id, amt: r.bal}; }).sort(function(a,b){ return b.amt-a.amt; });
     var i = 0, j = 0;
@@ -600,7 +634,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var tr = Object.keys(pairs).filter(function(k){ return pairs[k] > 0.005; }).map(function(k){
       var s = k.split('>'); return {f:s[0], t:s[1], from:byId[s[0]].name, to:byId[s[1]].name, amt:pairs[k]};
     }).sort(function(a,b){ return (order[a.f] - order[b.f]) || (order[a.t] - order[b.t]); });
-    return {res:res, N:N, P:P, R:R, rate:rate, tr:tr, extraWarn:extraWarn};
+    return {res:res, N:N, P:P + PO, R:R, rate:rate, tr:tr, extraWarn:extraWarn};
   }
 
   /* ---------- Render ---------- */
@@ -638,6 +672,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     document.getElementById('grid').innerHTML = h;
   }
 
+  function lockUI(){
+    if(!LOCKED) return;
+    document.querySelectorAll('.general-only input, .general-only select, .general-only button[data-act]').forEach(function(el){
+      if(EDIT_ACTS[el.dataset.act]) el.disabled = true;
+    });
+  }
+
   function peopleOptions(sel, withNone){
     var o = withNone ? '<option value=""' + (sel ? '' : ' selected') + '>Nadie todavía</option>' : '';
     S.people.forEach(function(p){ o += '<option value="' + p.id + '"' + (p.id===sel?' selected':'') + '>' + esc(p.name || 'Sin nombre') + '</option>'; });
@@ -655,7 +696,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   function renderPayments(){
     var box = document.getElementById('payments');
-    if(!S.payments.length){ box.innerHTML = '<p class="empty">Todavía no hay pagos cargados. Agregá la seña o lo que ya se haya pagado.</p>'; return; }
+    if(!S.payments.length){ box.innerHTML = '<p class="empty">Todavía no hay pagos cargados.</p>'; return; }
     box.innerHTML = S.payments.map(function(p){
       return '<div class="item">' +
         '<label class="f">Quién pagó<select data-act="pay" data-id="' + p.id + '" data-k="who">' + peopleOptions(p.who, false) + '</select></label>' +
@@ -670,7 +711,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   function renderExtras(){
     var box = document.getElementById('extras');
-    if(!S.extras.length){ box.innerHTML = '<p class="empty">Todavía no hay gastos extra. Agregá uno cuando aparezca la limpieza, las sábanas o lo que sea.</p>'; return; }
+    if(!S.extras.length){ box.innerHTML = '<p class="empty">Todavía no hay gastos extra.</p>'; return; }
     box.innerHTML = S.extras.map(function(e){
       var chips = S.people.map(function(p){
         var on = (e.parts || []).indexOf(p.id) >= 0;
@@ -771,6 +812,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     julian: legs(null, [402, 42])
   };
 
+  var CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function today(){ var d = new Date(); return d.getDate() + '/' + (d.getMonth() + 1); }
+
   function renderPerson(c, id){
     var k = -1, r = null;
     c.res.forEach(function(x, i){ if(x.id === id){ r = x; k = i; } });
@@ -799,9 +843,11 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(out.length || r.pend > 0.005){
       h += '<ul class="lines">';
       out.forEach(function(t){
-        h += '<li class="out"><span><i class="sw" style="background:' + colorOf(idx(t.t)) + '"></i>A ' + esc(t.to) + '</span>' + amtCell(t.amt) + '</li>';
+        h += '<li class="out pay-line"><span><i class="sw" style="background:' + colorOf(idx(t.t)) + '"></i>A ' + esc(t.to) + '</span>' + amtCell(t.amt) +
+          '<button type="button" class="mark" data-act="mark" data-to="' + esc(t.t) + '" data-amt="' + t.amt + '">Ya se lo pagué</button></li>';
       });
-      if(r.pend > 0.005) h += '<li class="out"><span>Al dueño<small>Tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : '') + '</small></span>' + amtCell(r.pend) + '</li>';
+      if(r.pend > 0.005) h += '<li class="out pay-line"><span>Al dueño<small>Tu parte de lo que falta pagar del alquiler' + (pendExtras ? ' y los extras' : '') + '</small></span>' + amtCell(r.pend) +
+        '<button type="button" class="mark" data-act="mark" data-to="" data-amt="' + r.pend + '">Ya se lo pagué</button></li>';
       h += '</ul>';
     } else {
       h += '<p class="note">A nadie: no tenés nada para pagar.</p>';
@@ -810,6 +856,27 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '<h3>Te tienen que pasar</h3><ul class="lines">';
       inn.forEach(function(t){
         h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t.amt, '+ ') + '</li>';
+      });
+      h += '</ul>';
+    }
+    var paid = [];
+    S.payments.forEach(function(p){ if(p.own && p.who === id) paid.push({kind:'pay', id:p.id, txt:'Al dueño', amt:toUSD(p.amount, p.cur, rateOf(p)), when:p.when}); });
+    S.settles.forEach(function(x){ if(x.from === id && person(x.to)) paid.push({kind:'settle', id:x.id, txt:'A ' + nameOf(x.to), amt:num(x.amt), when:x.when}); });
+    if(paid.length){
+      h += '<h3>Ya pagaste</h3><ul class="lines">';
+      paid.forEach(function(x){
+        h += '<li class="done"><span>' + esc(x.txt) + '<small>' + (x.when ? 'Marcado el ' + esc(x.when) + ' · ' : '') +
+          '<button type="button" class="del undo" data-act="unmark" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Deshacer</button></small></span>' +
+          '<b><span class="done-tag">' + CHECK + usd(x.amt) + '</span><small>' + ars(x.amt * c.rate) + '</small></b></li>';
+      });
+      h += '</ul>';
+    }
+    var got = S.settles.filter(function(x){ return x.to === id && person(x.from); });
+    if(got.length){
+      h += '<h3>Ya te pagaron</h3><ul class="lines">';
+      got.forEach(function(x){
+        h += '<li class="done"><span>' + esc(nameOf(x.from)) + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span>' +
+          '<b><span class="done-tag">' + CHECK + usd(num(x.amt)) + '</span><small>' + ars(num(x.amt) * c.rate) + '</small></b></li>';
       });
       h += '</ul>';
     }
@@ -899,6 +966,15 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
           '<span class="t-amt">' + usd(x.amt) + '<small>' + ars(x.amt * c.rate) + '</small></span></li>';
       }).join('');
     }
+    var sd = document.getElementById('settled');
+    var done = S.settles.filter(function(x){ return person(x.from) && person(x.to); });
+    var ownP = S.payments.filter(function(p){ return p.own && person(p.who); });
+    if(done.length || ownP.length){
+      sd.innerHTML = '<h3 class="sub">Ya pagado</h3><div class="panel"><ul class="lines">' +
+        done.map(function(x){ return '<li class="done"><span><b>' + esc(nameOf(x.from)) + '</b> le pagó a <b>' + esc(nameOf(x.to)) + '</b>' + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + usd(num(x.amt)) + '</span></b></li>'; }).join('') +
+        ownP.map(function(p){ return '<li class="done"><span><b>' + esc(nameOf(p.who)) + '</b> le pagó al dueño' + (p.when ? '<small>Marcado el ' + esc(p.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + usd(toUSD(p.amount, p.cur, rateOf(p))) + '</span></b></li>'; }).join('') +
+        '</ul></div>';
+    } else sd.innerHTML = '';
     if(c.extraWarn.length){
       tl.innerHTML += '<li><span class="t-who warn">No se pudo repartir: ' + esc(c.extraWarn.join(', ')) + '. Elegí al menos una persona (y con noches, si se reparte por noches).</span></li>';
     }
@@ -914,11 +990,18 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(!c.tr.length) lines.push('- Todos a mano');
     c.tr.forEach(function(x){ lines.push('- ' + x.from + ' le pasa a ' + x.to + ': ' + usd(x.amt) + ' / ' + ars(x.amt * c.rate)); });
     lines.push('');
+    if(done.length || ownP.length){
+      lines.push('Ya pagado:');
+      done.forEach(function(x){ lines.push('- ' + nameOf(x.from) + ' le pagó a ' + nameOf(x.to) + ': ' + usd(num(x.amt))); });
+      ownP.forEach(function(p){ lines.push('- ' + nameOf(p.who) + ' le pagó al dueño: ' + usd(toUSD(p.amount, p.cur, rateOf(p)))); });
+      lines.push('');
+    }
     lines.push('Lo que falta pagar cada uno:');
     c.res.forEach(function(r){ lines.push('- ' + r.name + ': ' + usd(r.pend) + ' / ' + ars(r.pend * c.rate)); });
     document.getElementById('summary').value = lines.join('\n');
 
     renderDay();
+    lockUI();
     save();
   }
 
@@ -999,6 +1082,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   document.addEventListener('input', function(ev){
     var el = ev.target, act = el.dataset.act; if(!act) return;
+    if(LOCKED && EDIT_ACTS[act]) return;
     if(act === 'set'){
       var k = el.dataset.k;
       if(k === 'start'){ if(el.value) S.start = el.value; else return; }
@@ -1027,6 +1111,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   document.addEventListener('change', function(ev){
     var el = ev.target, act = el.dataset.act; if(!act) return;
+    if(LOCKED && EDIT_ACTS[act]) return;
     if(act === 'name'){ renderPayments(); renderExtras(); update(); return; }
     if(act === 'set' && el.dataset.k === 'nights'){ el.value = S.nights; return; }
     if((act === 'pay' || act === 'ext') && el.tagName === 'SELECT'){
@@ -1046,16 +1131,15 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
        '<p>Te voy a ir señalando cada sección y explicando qué es cada dato. Todo está en dólares y abajo de cada número aparece en pesos.</p>'},
     {sel:'#views', t:'Las pestañas',
      b:'<p>Acá elegís la vista.</p>' +
-       '<ul><li><b>General:</b> todas las cuentas del grupo, donde se cargan noches, pagos y gastos.</li>' +
-       '<li><b>Tu nombre:</b> solo lo tuyo: cuánto te falta poner, a quién pasarle plata, quién te devuelve y de dónde sale tu parte.</li></ul>' +
+       '<ul><li><b>General:</b> todas las cuentas del grupo. Es solo para mirar: nadie puede cambiar noches, pagos ni gastos desde acá.</li>' +
+       '<li><b>Tu nombre:</b> solo lo tuyo: cuánto te falta poner, a quién pasarle plata, quién te devuelve y de dónde sale tu parte. Acá marcás lo que ya pagaste.</li></ul>' +
        '<p>Si al link le agregás <b>#</b> y tu nombre (por ejemplo <b>#valen</b>), se abre directo en tu vista.</p>'},
     {sel:'#sec-noches', t:'Las noches de cada uno',
-     b:'<p>Cada fila es una persona y cada columna una noche. Tocá un cuadradito para marcar o desmarcar esa noche.</p>' +
+     b:'<p>Cada fila es una persona y cada columna una noche.</p>' +
        '<p><span class="demo on"></span> duerme ahí &nbsp; <span class="demo"></span> no duerme</p>' +
        '<ul><li><b>Noches:</b> cuántas noches se queda esa persona.</li>' +
        '<li><b>Le toca:</b> su parte del alquiler, en dólares. Más noches, más paga.</li>' +
-       '<li><b>Duermen:</b> la última fila, cuántos hay cada noche.</li></ul>' +
-       '<p><b>Agregar persona</b> suma a alguien. <b>Quitar</b> pide tocar dos veces para no borrar sin querer.</p>'},
+       '<li><b>Duermen:</b> la última fila, cuántos hay cada noche.</li></ul>'},
     {sel:'#sec-cal', t:'Calendario del viaje',
      b:'<p>Arriba, la dirección del depto con el check-in y el check-out.</p>' +
        '<ul><li>Solo se pueden tocar los días del <b>18 al 28</b>.</li>' +
@@ -1064,18 +1148,18 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     {sel:'#sec-casa', t:'La casa',
      b:'<ul><li><b>Alquiler total:</b> lo que cuesta la casa entera, en dólares.</li>' +
        '<li><b>Primera noche y cantidad de noches:</b> arman las columnas de la tabla de noches.</li>' +
-       '<li><b>Cotización de hoy:</b> pesos por dólar. Con esta se pasan a dólares los pagos y gastos en pesos, y a pesos lo que falta y las transferencias. Si cambia el dólar, actualizala acá.</li></ul>'},
+       '<li><b>Cotización de hoy:</b> pesos por dólar. Con esta se pasan a dólares los pagos y gastos en pesos, y a pesos lo que falta y las transferencias.</li></ul>'},
     {sel:'#sec-pagos', t:'Pagos del alquiler',
-     b:'<p>Cada vez que alguien le paga al dueño, se carga un pago.</p>' +
+     b:'<p>Cada pago que se le hizo al dueño. Cuando alguien marca en su pestaña que le pagó al dueño, aparece acá solo.</p>' +
        '<ul><li><b>Quién pagó:</b> el que puso la plata.</li>' +
-       '<li><b>A nombre de:</b> casi siempre “Él mismo”. Si puso plata por otro, elegí a ese otro: queda debiéndosela.</li>' +
+       '<li><b>A nombre de:</b> casi siempre “Él mismo”. Si alguien puso plata por otro, figura ese otro: queda debiéndosela.</li>' +
        '<li><b>Moneda:</b> si fue en pesos, se pasa a dólares con la cotización de hoy (las señas quedan fijas a la que se pagaron). A la derecha ves su equivalente en dólares.</li>' +
        '<li><b>Línea de abajo:</b> cuánto se pagó del total y cuánto falta.</li></ul>'},
     {sel:'#sec-extras', t:'Gastos extra',
      b:'<p>Para limpieza, sábanas o lo que aparezca.</p>' +
-       '<ul><li><b>Lo pagó:</b> quién puso la plata. Si nadie todavía, “Nadie todavía”: se suma a lo que le falta pagar a cada uno.</li>' +
+       '<ul><li><b>Lo pagó:</b> quién puso la plata. Si dice “Nadie todavía”, se suma a lo que le falta pagar a cada uno.</li>' +
        '<li><b>Se reparte:</b> “Igual entre ellos” divide en partes iguales; “Por noches” paga más el que se queda más.</li>' +
-       '<li><b>Entre:</b> tocá los nombres para elegir quiénes lo pagan.</li></ul>'},
+       '<li><b>Entre:</b> los nombres de quienes lo pagan.</li></ul>'},
     {sel:'#charts', t:'Los gráficos',
      b:'<ul><li><b>Torta:</b> qué porcentaje del total (alquiler + extras) pone cada uno, y cuántos dólares son.</li>' +
        '<li><b>Barras:</b> la parte de cada uno. <b>Azul</b> es lo que ya está pagado de su parte y <b>amarillo</b> lo que falta.</li></ul>'},
@@ -1085,16 +1169,20 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
        '<li><b>Saldo:</b> la diferencia entre lo que puso y lo que le tocaba de lo ya pagado. Verde, le deben. Rojo, debe.</li>' +
        '<li><b>Falta pagar:</b> su parte de lo que todavía no se le pagó al dueño, también en pesos al cambio de hoy.</li></ul>'},
     {sel:'#transfers', t:'Para quedar a mano',
-     b:'<p>Son las transferencias entre ustedes para emparejar lo que ya se pagó: “X le pasa a Y”, con el monto en dólares y en pesos. Son las mínimas necesarias.</p>'},
+     b:'<p>Son las transferencias entre ustedes para emparejar lo que ya se pagó: “X le pasa a Y”, con el monto en dólares y en pesos. Son las mínimas necesarias.</p>' +
+       '<p>Abajo, en <b>Ya pagado</b>, va todo lo que cada uno marcó como pagado desde su pestaña.</p>'},
     {sel:'#summary', t:'Resumen para el grupo',
-     b:'<p>Un texto con lo que le toca a cada uno, las transferencias y lo que falta pagar. Con <b>Copiar resumen</b> lo mandás al grupo.</p>' +
-       '<p><b>Volver a los datos iniciales</b> descarta tus cambios.</p>'},
+     b:'<p>Un texto con lo que le toca a cada uno, las transferencias y lo que falta pagar. Con <b>Copiar resumen</b> lo mandás al grupo.</p>'},
     {v:1, sel:'#me .me-hero', t:'Tu pantalla: el número grande',
      b:'<p>Ahora estás viendo la pestaña de <b>una persona</b> (de ejemplo, la primera). Cada uno ve la suya.</p>' +
        '<ul><li><b>Número grande:</b> lo que te falta poner en total (en verde, lo que te tienen que devolver).</li>' +
        '<li><b>Son $ … al cambio de hoy:</b> ese mismo monto en pesos.</li>' +
        '<li><b>A quién le tenés que pasar plata:</b> cada transferencia que tenés que hacer, a cada uno del grupo y al dueño, en dólares y en pesos (en rojo).</li>' +
        '<li><b>Te tienen que pasar:</b> plata que te devuelven (en verde).</li></ul>'},
+    {v:1, sel:'#me .me-tr', t:'Tu pantalla: marcar lo que pagaste',
+     b:'<ul><li><b>Ya se lo pagué:</b> cuando hiciste la transferencia, tocalo y después tocá de nuevo para confirmar. Se descuenta de lo que debés y lo ven todos al toque.</li>' +
+       '<li><b>Ya pagaste:</b> la lista de lo que marcaste, con la fecha. Si te equivocaste, tocá <b>Deshacer</b> (también dos veces).</li>' +
+       '<li><b>Ya te pagaron:</b> lo que los demás marcaron que te pasaron a vos.</li></ul>'},
     {v:1, sel:'#me .me-ticket', t:'Tu pantalla: tu pasaje de tren',
      b:'<ul><li><b>Ida y vuelta:</b> día, hora, coche y asiento de cada tren.</li>' +
        '<li><b>Abrir pasaje (PDF):</b> abre tu pasaje para mostrarlo en el tren. Te pide una contraseña.</li></ul>' +
@@ -1107,8 +1195,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     {v:1, sel:'#me .me-grid > .panel:nth-child(2)', t:'Tu pantalla: tus noches',
      b:'<p>Los días que te quedás, tal como los marcaron en la pestaña General.</p>'},
     {sel:'', t:'Ojo con esto',
-     b:'<p>Lo que cambies queda guardado <b>solo en tu celu o tu compu</b>. Los demás no ven tus cambios.</p>' +
-       '<p>Cuando haya datos nuevos para todos (Santi confirma días, se paga el resto), Nico actualiza la página.</p>'}
+     b:'<p>Todo se guarda para todos: lo que marcás en tu pestaña lo ven los demás al instante, desde su celu o su compu.</p>' +
+       '<p>Las noches, los pagos y los gastos no se pueden tocar. Si hay que cambiar algo (Santi confirma días, aparece un gasto), Nico lo actualiza.</p>'}
   ];
   var tStep = 0, tourEl = null, tourEl0 = '';
 
@@ -1196,6 +1284,27 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   document.addEventListener('click', function(ev){
     var el = ev.target.closest('[data-act]'); if(!el) return;
     var act = el.dataset.act;
+    if(LOCKED && EDIT_ACTS[act]) return;
+    if(act === 'mark'){
+      var me = viewId(); if(!me) return;
+      arm(el, function(){
+        var amt = Math.round(num(el.dataset.amt) * 100) / 100, to = el.dataset.to;
+        if(amt <= 0) return;
+        if(to) S.settles.push({id:uid(), from:me, to:to, amt:amt, when:today()});
+        else S.payments.push({id:uid(), who:me, para:'', amount:amt, cur:'USD', own:true, when:today(), note:'Le pagó su parte al dueño'});
+        armed = null; renderPayments(); update();
+      });
+      return;
+    }
+    if(act === 'unmark'){
+      arm(el, function(){
+        var id = el.dataset.id;
+        if(el.dataset.kind === 'settle') S.settles = S.settles.filter(function(x){ return x.id !== id; });
+        else S.payments = S.payments.filter(function(p){ return p.id !== id; });
+        armed = null; renderPayments(); update();
+      });
+      return;
+    }
     if(act === 'tutorial'){
       openTuto(); return;
     }

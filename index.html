@@ -450,17 +450,59 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   var S;
   try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : null; } catch(e){ S = null; }
   if(!S || !Array.isArray(S.people)) S = defaults();
-  if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
-  (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
-  if(!S.valenSettled){ // Valen ya devolvió su seña a Nico, Luca y Lucho
-    (S.payments || []).forEach(function(p){ if(p.para === 'valen' && ['nico','luca','lucho'].indexOf(p.who) >= 0){ p.note = 'Seña (la puso ' + nameOf0(p.who) + ', ya devuelta)'; p.who = 'valen'; p.para = ''; } });
-    S.valenSettled = true;
+  function migrate(){
+    S.payments = S.payments || []; S.extras = S.extras || [];
+    if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
+    (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
+    if(!S.valenSettled){ // Valen ya devolvió su seña a Nico, Luca y Lucho
+      (S.payments || []).forEach(function(p){ if(p.para === 'valen' && ['nico','luca','lucho'].indexOf(p.who) >= 0){ p.note = 'Seña (la puso ' + nameOf0(p.who) + ', ya devuelta)'; p.who = 'valen'; p.para = ''; } });
+      S.valenSettled = true;
+    }
+    S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
+      if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
+    });
   }
-  S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
-    if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
-  });
+  migrate();
 
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+  /* ---------- Datos compartidos (Firebase Realtime Database) ---------- */
+  var DB = 'https://alquiler-mardel-default-rtdb.firebaseio.com/cuentas/estado.json';
+  var synced = null, ready = false, pushT = 0, pending = null;
+  function canon(x){ // JSON con claves ordenadas: Firebase devuelve las claves en otro orden
+    if(Array.isArray(x)) return '[' + x.map(canon).join(',') + ']';
+    if(x && typeof x === 'object') return '{' + Object.keys(x).sort().filter(function(k){ return x[k] !== undefined && x[k] !== null && !(Array.isArray(x[k]) && !x[k].length); }).map(function(k){ return JSON.stringify(k) + ':' + canon(x[k]); }).join(',') + '}';
+    return JSON.stringify(x);
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+    if(!ready) return;
+    var j = canon(S); if(j === synced) return;
+    clearTimeout(pushT);
+    pushT = setTimeout(function(){
+      var j2 = canon(S); if(j2 === synced) return;
+      fetch(DB, {method:'PUT', body:JSON.stringify(S)}).then(function(r){ if(r.ok) synced = j2; }).catch(function(){});
+    }, 400);
+  }
+  function typing(){ var a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName); }
+  function applyRemote(data){
+    if(!data || !Array.isArray(data.people)) return;
+    var j = canon(data); if(j === canon(S)){ synced = j; return; }
+    if(typing()){ pending = data; return; }
+    pending = null; synced = j; S = data; migrate(); renderAll();
+  }
+  document.addEventListener('focusout', function(){ setTimeout(function(){ if(pending && !typing()) applyRemote(pending); }, 0); });
+  function pull(){ return fetch(DB).then(function(r){ return r.json(); }).then(applyRemote).catch(function(){}); }
+  function connect(){
+    fetch(DB).then(function(r){ return r.json(); }).then(function(data){
+      ready = true;
+      if(data && Array.isArray(data.people)) applyRemote(data);
+      else { S = defaults(); migrate(); synced = null; renderAll(); }
+      if(window.EventSource){
+        var es = new EventSource(DB);
+        es.addEventListener('put', function(ev){ try { var m = JSON.parse(ev.data); if(m.path === '/') applyRemote(m.data); else pull(); } catch(e){} });
+        es.addEventListener('patch', pull);
+      } else setInterval(pull, 15000);
+    }).catch(function(){ setTimeout(connect, 5000); });
+  }
 
   var nf2 = new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
   var nf0 = new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
@@ -1229,6 +1271,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   window.addEventListener('hashchange', function(){ update(); window.scrollTo(0, 0); });
 
   renderAll();
+  connect();
 })();
 </script>
 </body>

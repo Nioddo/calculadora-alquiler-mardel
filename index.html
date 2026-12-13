@@ -420,6 +420,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
   function fill(n, from, to){ var a=[]; for(var i=0;i<n;i++) a.push(i>=from && i<to); return a; }
 
+  function nameOf0(id){ return {nico:'Nico', luca:'Luca', lucho:'Lucho'}[id] || id; }
+
   function defaults(){
     var p = [
       {id:'nico',  name:'Nico',   nights:fill(10,0,10)},
@@ -434,14 +436,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       people:p,
       payments:[
         {id:uid(), who:'nico',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'nico',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Nico, ya devuelta)'},
         {id:uid(), who:'luca',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'luca',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Luca, ya devuelta)'},
         {id:uid(), who:'lucho',  para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
-        {id:uid(), who:'lucho',  para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'valen',  para:'',      amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña (la puso Lucho, ya devuelta)'},
         {id:uid(), who:'julian', para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'}
       ],
-      extras:[]
+      extras:[], valenSettled:true
     };
   }
 
@@ -450,6 +452,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   if(!S || !Array.isArray(S.people)) S = defaults();
   if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
   (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
+  if(!S.valenSettled){ // Valen ya devolvió su seña a Nico, Luca y Lucho
+    (S.payments || []).forEach(function(p){ if(p.para === 'valen' && ['nico','luca','lucho'].indexOf(p.who) >= 0){ p.note = 'Seña (la puso ' + nameOf0(p.who) + ', ya devuelta)'; p.who = 'valen'; p.para = ''; } });
+    S.valenSettled = true;
+  }
   S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
     if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
   });

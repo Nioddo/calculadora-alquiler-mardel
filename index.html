@@ -713,14 +713,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   function sum(list){ return list.reduce(function(a, x){ return a + x.amt; }, 0); }
 
   var IDA = 'Lun 18 · 06:07 · Constitución → Mar del Plata', VUELTA = 'Jue 28 · 16:10 · Mar del Plata → Constitución';
-  function legs(a, b){ var r = []; if(a) r.push({t:'Ida', d:a[2] || IDA, c:a[0], s:a[1]}); if(b) r.push({t:'Vuelta', d:b[2] || VUELTA, c:b[0], s:b[1]}); return {legs:r}; }
+  function legs(a, b){ var r = []; if(a) r.push({t:'Ida', d:IDA, c:a[0], s:a[1]}); if(b) r.push({t:'Vuelta', d:VUELTA, c:b[0], s:b[1]}); return {legs:r}; }
   var TICKETS = {
     nico:  legs([504, 5], [402, 36]),
     luca:  legs([504, 6], [402, 35]),
     lucho: legs([504, 7], [402, 38]),
     valen: legs([504, 8], [402, 39]),
     santi: legs(null, [402, 41]),
-    julian: legs([502, 63, 'Mié 13 · 06:07 · Constitución → Mar del Plata'], [402, 42])
+    julian: legs(null, [402, 42])
   };
 
   function renderPerson(c, id){

@@ -69,6 +69,8 @@ input[type=number]{width:120px}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2.5px solid var(--sea);outline-offset:2px}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
 label.f input,label.f select{color:var(--ink);font-size:1rem}
+.fixed-rate{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.fixed-rate b{display:flex;align-items:center;min-height:38px;color:var(--ink);font-size:1rem;font-weight:500;font-variant-numeric:tabular-nums}
 .settings{display:flex;flex-wrap:wrap;gap:14px 20px}
 button{font:inherit;cursor:pointer}
 .btn{background:var(--sea);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600;min-height:40px}
@@ -359,7 +361,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div class="sec-head">
       <div>
         <h2 id="h-pagos">Pagos del alquiler</h2>
-        <p>Lo que cada uno ya le pagó al dueño. Si pagaron en pesos, va la cotización a la que se pagó. Si alguien puso plata por otro, cargalo aparte a nombre de esa persona: queda debiéndosela.</p>
+        <p>Lo que cada uno ya le pagó al dueño. Si pagaron en pesos, se pasa a dólares con la cotización de hoy (las señas quedan a la cotización a la que se pagaron). Si alguien puso plata por otro, cargalo aparte a nombre de esa persona: queda debiéndosela.</p>
       </div>
     </div>
     <div class="items" id="payments"></div>
@@ -431,13 +433,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       total:1500, start:'2027-01-18', nights:10, rateNow:RATE_NOW,
       people:p,
       payments:[
-        {id:uid(), who:'nico',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, note:'Seña'},
-        {id:uid(), who:'nico',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, note:'Seña de Valen'},
-        {id:uid(), who:'luca',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, note:'Seña'},
-        {id:uid(), who:'luca',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, note:'Seña de Valen'},
-        {id:uid(), who:'lucho',  para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, note:'Seña'},
-        {id:uid(), who:'lucho',  para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, note:'Seña de Valen'},
-        {id:uid(), who:'julian', para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, note:'Seña'}
+        {id:uid(), who:'nico',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
+        {id:uid(), who:'nico',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'luca',   para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
+        {id:uid(), who:'luca',   para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'lucho',  para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'},
+        {id:uid(), who:'lucho',  para:'valen', amount:44800,  cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña de Valen'},
+        {id:uid(), who:'julian', para:'',      amount:134400, cur:'ARS', rate:SENA_RATE, fixed:true, note:'Seña'}
       ],
       extras:[]
     };
@@ -447,6 +449,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : null; } catch(e){ S = null; }
   if(!S || !Array.isArray(S.people)) S = defaults();
   if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
+  (S.payments || []).forEach(function(p){ if(p.cur === 'ARS' && Math.abs(Number(p.rate) - SENA_RATE) < 0.01) p.fixed = true; });
   S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
     if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
   });
@@ -459,6 +462,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   function ars(n){ return '$ ' + nf0.format(Math.round(n)); }
   function num(v){ var x = parseFloat(String(v).replace(',','.')); return isFinite(x) ? x : 0; }
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function rateOf(it){ return it.fixed ? it.rate : S.rateNow; }
   function toUSD(amount, cur, rate){ return cur === 'USD' ? num(amount) : (num(rate) > 0 ? num(amount)/num(rate) : 0); }
   function person(id){ for(var i=0;i<S.people.length;i++) if(S.people[i].id===id) return S.people[i]; return null; }
   function nameOf(id){ var p = person(id); return p ? (p.name || 'Sin nombre') : 'Sin nombre'; }
@@ -486,7 +490,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     var P = 0, loans = [];
     S.payments.forEach(function(pay){
-      var v = toUSD(pay.amount, pay.cur, pay.rate);
+      var v = toUSD(pay.amount, pay.cur, rateOf(pay));
       P += v;
       var ben = (pay.para && byId[pay.para]) ? pay.para : pay.who;
       if(byId[ben]) byId[ben].put += v;
@@ -507,7 +511,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     var extraWarn = [];
     S.extras.forEach(function(e){
-      var A = toUSD(e.amount, e.cur, e.rate);
+      var A = toUSD(e.amount, e.cur, rateOf(e));
       if(!A) return;
       var parts = (e.parts || []).filter(function(id){ return byId[id]; });
       var weights = parts.map(function(id){ return e.mode === 'nights' ? byId[id].n : 1; });
@@ -597,8 +601,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       '<option value="USD"' + (cur==='USD'?' selected':'') + '>Dólares</option></select></label>';
   }
   function rateField(kind, id, item){
-    if(item.cur !== 'ARS') return '';
-    return '<label class="f">Cotización<input type="number" min="0" step="any" data-act="' + kind + '" data-id="' + id + '" data-k="rate" value="' + item.rate + '"></label>';
+    if(item.cur !== 'ARS' || !item.fixed) return '';
+    return '<span class="f fixed-rate">Cotización (fija)<b>$ ' + nf2.format(num(item.rate)) + '</b></span>';
   }
 
   function renderPayments(){
@@ -813,11 +817,11 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     S.payments.forEach(function(p){
       var el = document.querySelector('[data-eq="' + p.id + '"]');
-      if(el) el.textContent = p.cur === 'ARS' ? '= ' + usd(toUSD(p.amount, p.cur, p.rate)) : '';
+      if(el) el.textContent = p.cur === 'ARS' ? '= ' + usd(toUSD(p.amount, p.cur, rateOf(p))) : '';
     });
     S.extras.forEach(function(e){
       var el = document.querySelector('[data-eq="' + e.id + '"]');
-      if(el) el.textContent = e.cur === 'ARS' ? '= ' + usd(toUSD(e.amount, e.cur, e.rate)) : '';
+      if(el) el.textContent = e.cur === 'ARS' ? '= ' + usd(toUSD(e.amount, e.cur, rateOf(e))) : '';
     });
 
     var pt = 'Pagado: <b>' + usd(c.P) + '</b> de ' + usd(c.R) + '. Falta pagar <b>' + usd(c.R - c.P) + '</b> (' + ars((c.R - c.P) * c.rate) + ' al cambio de hoy).';
@@ -1011,12 +1015,12 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     {sel:'#sec-casa', t:'La casa',
      b:'<ul><li><b>Alquiler total:</b> lo que cuesta la casa entera, en dólares.</li>' +
        '<li><b>Primera noche y cantidad de noches:</b> arman las columnas de la tabla de noches.</li>' +
-       '<li><b>Cotización de hoy:</b> pesos por dólar. Se usa para mostrar en pesos lo que falta pagar. Si cambia el dólar, actualizala acá.</li></ul>'},
+       '<li><b>Cotización de hoy:</b> pesos por dólar. Con esta se pasan a dólares los pagos y gastos en pesos, y a pesos lo que falta y las transferencias. Si cambia el dólar, actualizala acá.</li></ul>'},
     {sel:'#sec-pagos', t:'Pagos del alquiler',
      b:'<p>Cada vez que alguien le paga al dueño, se carga un pago.</p>' +
        '<ul><li><b>Quién pagó:</b> el que puso la plata.</li>' +
        '<li><b>A nombre de:</b> casi siempre “Él mismo”. Si puso plata por otro, elegí a ese otro: queda debiéndosela.</li>' +
-       '<li><b>Moneda y cotización:</b> si fue en pesos, la cotización a la que se pagó. A la derecha ves su equivalente en dólares.</li>' +
+       '<li><b>Moneda:</b> si fue en pesos, se pasa a dólares con la cotización de hoy (las señas quedan fijas a la que se pagaron). A la derecha ves su equivalente en dólares.</li>' +
        '<li><b>Línea de abajo:</b> cuánto se pagó del total y cuánto falta.</li></ul>'},
     {sel:'#sec-extras', t:'Gastos extra',
      b:'<p>Para limpieza, sábanas o lo que aparezca.</p>' +

@@ -425,7 +425,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       {id:'valen', name:'Valen',  nights:fill(10,0,10)},
       {id:'lucho', name:'Lucho',  nights:fill(10,0,10)},
       {id:'julian',name:'Julián', nights:fill(10,2,10)},
-      {id:'santi', name:'Santi',  nights:fill(10,5,10)}
+      {id:'santi', name:'Santi',  nights:fill(10,6,10)}
     ];
     return {
       total:1500, start:'2027-01-18', nights:10, rateNow:RATE_NOW,
@@ -447,6 +447,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   try { var raw = localStorage.getItem(KEY); S = raw ? JSON.parse(raw) : null; } catch(e){ S = null; }
   if(!S || !Array.isArray(S.people)) S = defaults();
   if(Math.abs(Number(S.rateNow) - SENA_RATE) < 0.01) S.rateNow = RATE_NOW;
+  S.people.forEach(function(p){ // Santi ya no duerme el 23: migrar el default viejo
+    if(p.id === 'santi' && Array.isArray(p.nights) && p.nights.join() === fill(10,5,10).join()) p.nights = fill(10,6,10);
+  });
 
   function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 
@@ -878,10 +881,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     20:{tag:'López', ev:[{t:'—', h:'Se suma López (Julián)', key:1}]},
     21:{tag:'Joda', ev:[{t:'Noche', h:'Probable salida con López'}]},
     22:{tag:'Joda', ev:[{t:'Noche', h:'Salidita con algunos conocidos', d:'O ver qué pinta esa noche'}]},
-    23:{tag:'Santi', ev:[
-      {t:'—', h:'Llega Santi', d:'Desde esta noche ya duerme en la casa', key:1},
-      {t:'Noche', h:'Umano x Chinito'}]},
-    24:{tag:'MEGA', cls:'mega', ev:[{t:'Noche', badge:'Mega joda', h:'Probable Ananá', d:'Pongan la plata, ratones.', mega:1}]},
+    23:{tag:'Umano', ev:[{t:'Noche', h:'Umano x Chinito', d:'Se suma Santi'}]},
+    24:{tag:'MEGA', cls:'mega', ev:[{t:'—', h:'Santi duerme en la casa', d:'Desde esta noche hasta el 28', key:1},{t:'Noche', badge:'Mega joda', h:'Probable Ananá', d:'Pongan la plata, ratones.', mega:1}]},
     27:{tag:'Última', cls:'prime', ev:[{t:'Noche', badge:'Última noche', h:'Última salida: tiene que ser prime', d:'Es la última noche, se cierra a lo grande.', key:1}]},
     28:{tag:'Vuelta', ev:[
       {t:'11:00', h:'Check-out del depto', d:'Quedan unas 3 horas con los bolsos hasta el tren', key:1},

@@ -189,7 +189,9 @@ body[data-view="person"] .general-only{display:none}
 .me-hero .bar{height:14px}
 .me-progress{font-size:.85rem;color:var(--muted);margin:6px 0 0}
 .me-ticket{margin-top:14px;display:grid;gap:16px}
-.me-put{margin-top:14px;padding:22px}
+.me-put,.me-hist{margin-top:14px}
+.me-hist h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 6px}
+.me-hist .note{margin:10px 0 0}
 .me-put h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0}
 .me-put h3+.note{margin:4px 0 0;max-width:60ch}
 .put-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin-top:14px}
@@ -322,6 +324,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   .me-tr{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:40px}
   .me-hero{padding:32px}
   .me-ticket{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px;padding:24px 32px}
+  .me-put,.me-hist{padding:24px 32px}
   #tour-pop{width:min(560px,calc(100vw - 48px));left:auto;right:32px;transform:none;max-height:60vh}
   #tour-pop.center{left:50%;right:auto;top:50%;transform:translate(-50%,-50%)}
 }
@@ -922,6 +925,42 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       });
       h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
     }
+
+    var hist = [], putTot = 0;
+    function money(it){ return it.cur === 'ARS' ? ars(num(it.amount)) : usd(num(it.amount)); }
+    S.payments.forEach(function(p){
+      if(p.who !== id) return;
+      var v = toUSD(p.amount, p.cur, rateOf(p));
+      var sub = p.own ? 'Su parte, directo al dueño' : (p.para && p.para !== id && person(p.para) ? 'Alquiler, por ' + nameOf(p.para) : 'Alquiler');
+      hist.push({txt:p.own ? 'Al dueño' : (p.note || 'Pago del alquiler'), sub:sub, v:v, raw:money(p), when:p.when});
+    });
+    S.extras.forEach(function(e){
+      if(e.payer !== id) return;
+      var parts = (e.parts || []).filter(function(x){ return person(x); });
+      var v = toUSD(e.amount, e.cur, rateOf(e));
+      hist.push({txt:e.name || 'Gasto', sub:parts.length === 1 && parts[0] !== id ? 'Gasto, por ' + nameOf(parts[0]) : 'Gasto, entre ' + parts.length, v:v, raw:money(e), when:e.when});
+    });
+    S.settles.forEach(function(x){
+      if(x.from !== id || !person(x.to)) return;
+      hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:num(x.amt), raw:ars(num(x.amt) * c.rate), when:x.when});
+    });
+    hist.forEach(function(x){ putTot += x.v; });
+    h += '<div class="panel me-hist"><h3>Todo lo que pusiste</h3>';
+    if(hist.length){
+      h += '<ul class="lines">';
+      hist.forEach(function(x){
+        h += '<li><span>' + esc(x.txt) + '<small>' + esc(x.sub) + (x.when ? ' · ' + esc(x.when) : '') + '</small></span>' +
+          '<b>' + usd(x.v) + '<small>' + x.raw + '</small></b></li>';
+      });
+      h += '<li class="strong"><span>En total</span><b>' + usd(putTot) + '<small>' + ars(putTot * c.rate) + '</small></b></li></ul>';
+    } else {
+      h += '<p class="note">Todavía no pusiste plata.</p>';
+    }
+    if(got.length){
+      var gotTot = 0; got.forEach(function(x){ gotTot += num(x.amt); });
+      h += '<p class="note">Además te devolvieron ' + usd(gotTot) + ' (está en <b>Ya te pagaron</b>).</p>';
+    }
+    h += '</div>';
 
     h += '<div class="me-grid">';
 

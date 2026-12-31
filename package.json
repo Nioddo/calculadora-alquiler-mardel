@@ -1,0 +1,11 @@
+{
+  "name": "calculadora-alquiler-mardel",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/accounts.test.cjs",
+    "test:browser": "node --test tests/browser.test.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

@@ -82,15 +82,25 @@ test('mobile: choose subset, inspect both personal sheets, repay and undo, ticke
     await expect(page.locator('[data-act="mark"][data-to="nico"]')).toHaveAttribute('data-ars','6000');
     await page.locator('[data-act="calday"][data-d="19"]').click();
     await expect(page.locator('#day-detail')).toContainText('23:30');
-    await expect(page.locator('#day-detail a[href="entradas/2027-01-19/valen.pdf"]')).toBeVisible();
+    await expect(page.locator('#day-detail')).toContainText('Nico, Luca, Valen y Lucho');
+    await expect(page.locator('[data-act="calday"][data-d="19"]')).not.toHaveClass(/mega|prime/);
+    await expect(page.locator('#day-detail .panel')).toHaveCount(0);
+    await expect(page.locator('#me-more .me-ticket a[href="entradas/2027-01-19/valen.pdf"]')).toHaveCount(1);
     await page.locator('#views a[href="#santi"]').click();
     await expect(page.locator('#me-more a[href^="entradas/"]')).toHaveCount(1);
-    await expect(page.locator('#day-detail')).toContainText('No tenés entrada asignada');
+    await expect(page.locator('#me-more a[href="entradas/2027-01-19/santi.pdf"]')).toHaveCount(0);
     await page.locator('[data-act="calday"][data-d="26"]').click();
-    await expect(page.locator('#day-detail a[href="entradas/2027-01-26/santi.pdf"]')).toBeVisible();
+    await expect(page.locator('#day-detail')).toContainText('Nico, Luca, Valen, Lucho, Julián y Santi');
+    await expect(page.locator('[data-act="calday"][data-d="26"]')).not.toHaveClass(/mega|prime/);
+    await expect(page.locator('#me-more .me-ticket a[href="entradas/2027-01-26/santi.pdf"]')).toHaveCount(1);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     await page.locator('#views a[href="#nico"]').click();
+    await expect(page.locator('#me-more > .me-ticket')).toHaveCount(3);
+    await expect(page.locator('#sec-entradas, .ticket-grid, .event-ticket, .debt-summary')).toHaveCount(0);
+    await expect(page.locator('#res thead')).toContainText('Saldo');
     fs.mkdirSync('.work',{recursive:true}); await page.screenshot({path:'.work/mobile.png',fullPage:true});
+    await page.locator('#me-more > .me-ticket').nth(1).screenshot({path:'.work/tickets-mobile.png'});
+    await page.locator('#sec-cal').screenshot({path:'.work/calendar-mobile.png'});
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 });
@@ -170,12 +180,12 @@ test('opposite currency debts stay visible in personal and general views even at
     await page.evaluate(()=>window.dispatchEvent(new Event('online')));
     await expect(page.locator('#me')).toContainText('A Luca');
     await expect(page.locator('#me')).toContainText('Te pasa Luca');
-    await expect(page.locator('#me .me-label')).toHaveText('Tu saldo neto estimado');
+    await expect(page.locator('#me .me-label')).toHaveText('Tenés pagos y cobros pendientes');
     await expect(page.locator('#me .me-big')).toHaveText('$ 0');
     await page.locator('#views a[href="#"]').click();
     const row=page.locator('#res tbody tr').first();
-    await expect(row).toContainText('Debe US$ 10,00');
-    await expect(row).toContainText('Le deben $ 10.000');
+    await expect(row.locator('td').nth(4)).toContainText('US$ 10,00Debe');
+    await expect(row.locator('td').nth(4)).toContainText('$ 10.000Le deben');
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 });

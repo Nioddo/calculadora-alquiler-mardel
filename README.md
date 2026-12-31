@@ -8,7 +8,7 @@ HTML, CSS y JavaScript estáticos, publicados en [GitHub Pages](https://nioddo.g
 2. Para cargar algo que pagaste, escribí el monto **total**, la moneda y el detalle.
 3. Elegí **Todos**, **Elegir personas** o **Sólo yo**. Los nombres marcados participan; el que pagó también puede quedar afuera. Para una sola persona, dejá sólo su nombre marcado.
 4. Revisá cuánto le toca a cada persona y tocá **Guardar gasto**.
-5. Mirá **A quién le debés** y **Quién te debe**. El saldo neto puede dar cero aunque todavía tengas que hacer o recibir transferencias.
+5. Mirá **A quién le tenés que pasar plata** y **Te tienen que pasar**. El saldo puede dar cero aunque todavía tengas que hacer o recibir transferencias.
 6. Después de transferir, tocá **Ya se lo pagué** dos veces. **Deshacer** permite corregir una carga o devolución.
 
 Los gastos se devuelven a quien los pagó. Las deudas recíprocas se compensan por pareja y en la misma moneda; pesos y dólares se mantienen separados. El alquiler conserva el reparto por noches. Los centavos de un reparto se distribuyen sin cambiar el monto total.
@@ -20,7 +20,7 @@ Los gastos se devuelven a quien los pagó. Las deudas recíprocas se compensan p
 | 19/01/2027, 23:30 | Nico, Luca, Valen, Lucho | 7 a 10, en ese orden |
 | 26/01/2027, 23:30 | Nico, Luca, Valen, Lucho, Julián, Santi | 1 a 6, en ese orden |
 
-Wasabi, La Carpa, Ruta 11 km 10,5. Cada PDF en `entradas/FECHA/PERSONA.pdf` contiene una sola entrada original y pide la misma contraseña que los pasajes. La asignación es fija: no cambia al reordenar personas o actualizar cuentas. Las imágenes y los QR se verificaron contra el original. El afiche del 26 dice «diciembre», pero el detalle del ticket dice **martes 26 de enero de 2027**, coincidiendo con la fecha solicitada.
+Wasabi, La Carpa, Ruta 11 km 10,5. Las entradas aparecen junto al pasaje de tren en cada pestaña personal, usando su mismo formato. El calendario muestra ambas fechas como eventos normales. Cada PDF en `entradas/FECHA/PERSONA.pdf` contiene una sola entrada original y pide la misma contraseña que los pasajes. La asignación es fija: no cambia al reordenar personas o actualizar cuentas. Las imágenes y los QR se verificaron contra el original. El afiche del 26 dice «diciembre», pero el detalle del ticket dice **martes 26 de enero de 2027**, coincidiendo con la fecha solicitada.
 
 Para regenerarlos a partir del documento original proporcionado:
 

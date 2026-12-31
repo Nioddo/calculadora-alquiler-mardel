@@ -209,7 +209,6 @@ body[data-view="person"] .general-only{display:none}
 .put-err{margin:8px 0 0;font-size:.88rem;color:var(--owe)}
 .put-err:empty,.put-eq:empty{display:none}
 .put-eq{margin:10px 0 0}
-.sync-status{padding:8px 12px;border-radius:10px;background:var(--sea-soft)}
 .sync-status[data-kind="error"]{color:var(--owe);border:1px solid currentColor}
 .split-picker{flex:1 1 100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
 .split-picker legend{font-weight:600;padding:0 6px}
@@ -219,15 +218,6 @@ body[data-view="person"] .general-only{display:none}
 .split-preview{margin-top:12px}
 .split-preview .lines{margin-top:8px}
 .split-picker .note{margin-bottom:0}
-.ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
-.ticket-grid h3{margin-top:0}
-.event-ticket{margin-top:14px}
-.event-ticket .btn{margin-top:12px;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
-.ticket-meta{color:var(--muted);font-size:.92rem}
-.debt-summary{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
-.debt-summary div{flex:1 1 160px;padding:12px;background:var(--field);border:1px solid var(--line);border-radius:12px}
-.debt-summary span,.debt-summary b{display:block}
-.debt-summary b{font-size:1.25rem}
 .me-put .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .me-put .lines li>span small{flex-basis:100%}
 .me-put h4{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;margin:20px 0 2px}
@@ -404,11 +394,6 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div id="me-more"></div>
   </section>
 
-  <section class="general-only" id="sec-entradas" aria-labelledby="h-entradas">
-    <div class="sec-head"><div><h2 id="h-entradas">Entradas Wasabi</h2><p>Cada persona tiene su propio PDF. Abrí tu pestaña para descargar el tuyo.</p></div></div>
-    <div class="ticket-grid" id="event-list"></div>
-  </section>
-
   <section class="general-only" id="sec-noches" aria-labelledby="h-noches">
     <div class="sec-head">
       <div>
@@ -483,7 +468,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     <div class="sec-head">
       <div>
         <h2 id="h-res">Cómo queda cada uno</h2>
-        <p>“Entre ustedes” separa lo que cada uno debe de lo que le deben. “Falta pagar” es su parte del alquiler y los extras todavía sin pagar.</p>
+        <p>“Saldo” es la diferencia entre lo que puso y lo que le tocaba de lo ya pagado. “Falta pagar” es su parte de lo que todavía no se pagó, en pesos al cambio de hoy.</p>
       </div>
     </div>
     <div class="charts" id="charts">
@@ -924,18 +909,12 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     {day:19, date:'2027-01-19', title:'Wasabi · martes 19 de enero', people:['nico','luca','valen','lucho'], ids:['217571267','217571270','217571271','217571272']},
     {day:26, date:'2027-01-26', title:'Wasabi · martes 26 de enero', people:['nico','luca','valen','lucho','julian','santi'], ids:['217571075','217571076','217571077','217571078','217571079','217571080']}
   ];
-  function eventCard(event,id){
-    var at = event.people.indexOf(id);
-    var h = '<div class="panel event-ticket"><h3>' + esc(event.title) + '</h3><p><b>23:30 hs</b> · La Carpa</p><p class="ticket-meta">Ruta 11 km 10,5 · Mar del Plata</p>';
-    h += '<p class="note">Van ' + joinNames(event.people.map(nameOf)) + '.</p>';
-    if(at >= 0){
-      h += '<p class="ticket-meta">Tu entrada: ' + event.ids[at] + ' · General</p><a class="btn" href="entradas/' + event.date + '/' + id + '.pdf" target="_blank" rel="noopener">Abrir mi entrada del ' + event.day + '/1 (PDF)</a>';
-      h += '<p class="note">Contraseña: la misma del pasaje de tren. Descargala antes de salir.</p>';
-    } else if(id) h += '<p class="note">No tenés entrada asignada para esta fecha.</p>';
-    else h += '<p class="note">Elegí tu nombre arriba para abrir tu entrada.</p>';
-    return h + '</div>';
+  function eventTicket(event,id){
+    if(event.people.indexOf(id) < 0) return '';
+    return '<div class="panel me-ticket"><div><h3>Tu entrada de Wasabi · ' + event.day + '/1</h3><ul class="lines">' +
+      '<li><span>Martes ' + event.day + ' de enero<small>La Carpa · Ruta 11 km 10,5</small></span><b>23:30<small>Entrada general</small></b></li>' +
+      '</ul></div><a class="btn" href="entradas/' + event.date + '/' + id + '.pdf" target="_blank" rel="noopener">Abrir entrada (PDF)</a></div>';
   }
-  function renderEvents(){ document.getElementById('event-list').innerHTML = EVENTS.map(function(e){ return eventCard(e,''); }).join(''); }
 
   var CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function today(){ var d = new Date(); return d.getDate() + '/' + (d.getMonth() + 1); }
@@ -960,14 +939,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       subTxt = hA && hU ? ars(Math.abs(nA)) + ' en pesos fijos y ' + usd(Math.abs(nU)) + ' al cambio de hoy (' + ars(c.rate) + ').'
         : hU ? 'Son ' + usd(Math.abs(nU)) + ' al cambio de hoy (' + ars(c.rate) + ').' : 'En pesos: no cambia con el dólar.';
     }
-    var payTotal = {ars:0,usd:Math.max(0,r.pend)}, receiveTotal = {ars:0,usd:0};
-    out.forEach(function(t){ payTotal.ars += t.ars; payTotal.usd += t.usd; });
-    inn.forEach(function(t){ receiveTotal.ars += t.ars; receiveTotal.usd += t.usd; });
-    if(out.length || inn.length || r.pend > 0.005){
-      lbl = 'Tu saldo neto estimado';
-      big = ars(net);
-      if(Math.abs(net) <= 0.5){ big = ars(0); cls = ''; }
-      subTxt = 'Lo que tenés que pagar menos lo que te deben, al cambio de hoy. Revisá los nombres y montos de abajo.';
+    if(Math.abs(net) <= 0.5 && (out.length || inn.length)){
+      lbl = 'Tenés pagos y cobros pendientes'; cls = '';
+      subTxt = 'Aunque el saldo dé cero, abajo tenés a quién pagarle y quién te debe.';
     }
     var paidPart = Math.max(0, r.total - Math.max(0, r.pend));
     var pctPaid = r.total > 0.005 ? paidPart / r.total * 100 : 0;
@@ -980,10 +954,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       '<p class="me-label">' + lbl + '</p>' +
       '<p class="me-big' + cls + '">' + big + '</p>' +
       '<p class="me-sub">' + subTxt + '</p>' +
-      '<div class="debt-summary"><div><span>Tenés que pagar</span><b class="neg">' + mBig(payTotal) + '</b></div><div><span>Te deben</span><b class="pos">' + mBig(receiveTotal) + '</b></div></div>' +
       '</div><div class="me-tr">';
     var pendExtras = r.items.some(function(it){ return !it.payer; });
-    h += '<h3>A quién le debés</h3>';
+    h += '<h3>A quién le tenés que pasar plata</h3>';
     if(out.length || r.rentPend > 0.005){
       h += '<ul class="lines">';
       out.forEach(function(t){
@@ -996,15 +969,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     } else {
       h += '<p class="note">A nadie: no tenés nada para pagar.</p>';
     }
-    h += '<h3>Quién te debe</h3>';
     if(inn.length){
-      h += '<ul class="lines">';
+      h += '<h3>Te tienen que pasar</h3><ul class="lines">';
       inn.forEach(function(t){
         h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t, '+ ') + '</li>';
       });
       h += '</ul>';
     }
-    if(!inn.length) h += '<p class="note">Nadie te debe plata.</p>';
     if(pendExtras) h += '<p class="note">Tenés extras sin pagar todavía. Cuando alguien los pague, aparecerá su nombre para devolverle tu parte.</p>';
     var paid = [];
     S.payments.forEach(function(p){ if(p.own && p.who === id) paid.push({kind:'pay', id:p.id, txt:'Al dueño', m:mOf(p), when:p.when}); });
@@ -1041,7 +1012,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
     }
 
-    h += '<div class="me-ticket-heading"><h3>Tus entradas Wasabi</h3></div><div class="ticket-grid">' + EVENTS.filter(function(e){ return e.people.indexOf(id) >= 0; }).map(function(e){ return eventCard(e,id); }).join('') + '</div>';
+    EVENTS.forEach(function(e){ h += eventTicket(e,id); });
 
     var hist = [], putTot = 0, tot = {ars:0, usd:0};
     /* En grande, lo que se pagó en su moneda; abajo, a cuánto equivalía */
@@ -1183,20 +1154,21 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(c.P > c.R + 0.005) pt += ' <span class="warn">Los pagos superan el alquiler total. Revisá los montos.</span>';
     document.getElementById('pay-totals').innerHTML = pt;
 
-    var t = '<thead><tr><th>Persona</th><th>Noches</th><th>Le toca en total</th><th>Ya puso</th><th>Entre ustedes</th><th>Falta pagar</th></tr></thead><tbody>';
+    var t = '<thead><tr><th>Persona</th><th>Noches</th><th>Le toca en total</th><th>Ya puso</th><th>Saldo</th><th>Falta pagar</th></tr></thead><tbody>';
     c.res.forEach(function(r, k){
-      var owes = {ars:0,usd:0}, gets = {ars:0,usd:0};
-      c.tr.forEach(function(x){
-        if(x.f === r.id){ owes.ars += x.ars; owes.usd += x.usd; }
-        if(x.t === r.id){ gets.ars += x.ars; gets.usd += x.usd; }
-      });
-      var balTxt = '';
-      if(mHas(owes).a || mHas(owes).u) balTxt += '<div class="neg">Debe ' + mBig(owes) + '</div>';
-      if(mHas(gets).a || mHas(gets).u) balTxt += '<div class="pos">Le deben ' + mBig(gets) + '</div>';
+      var bT = r.bA + r.bU * c.rate;
+      var cls = bT > 0.5 ? 'pos' : (bT < -0.5 ? 'neg' : '');
+      var balTxt = bT > 0.5 ? 'Le deben' : (bT < -0.5 ? 'Debe' : 'A mano');
+      var balance = mBig({ars:Math.abs(r.bA), usd:Math.abs(r.bU)}) + '<small>' + balTxt + '</small>';
+      if(r.bA * r.bU < 0){
+        cls = '';
+        balance = '<span class="' + (r.bA < 0 ? 'neg' : 'pos') + '">' + ars(Math.abs(r.bA)) + '</span><small>' + (r.bA < 0 ? 'Debe' : 'Le deben') + '</small>' +
+          '<span class="' + (r.bU < 0 ? 'neg' : 'pos') + '">' + usd(Math.abs(r.bU)) + '</span><small>' + (r.bU < 0 ? 'Debe' : 'Le deben') + '</small>';
+      }
       t += '<tr><td class="name"><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(r.name) + '</td><td>' + r.n + '</td>' +
         '<td>' + usd(r.total) + '<small>' + ars(r.total * c.rate) + '</small></td>' +
         '<td>' + usd(r.put) + (r.borrowed > 0.005 ? '<small>' + usd(r.borrowed) + ' prestado</small>' : '') + '</td>' +
-        '<td>' + (balTxt || 'A mano') + '</td>' +
+        '<td class="' + cls + '">' + balance + '</td>' +
         '<td><b>' + usd(r.pend) + '</b><small>' + ars(r.pend * c.rate) + '</small></td></tr>';
     });
     t += '</tbody>';
@@ -1245,7 +1217,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     c.res.forEach(function(r){ lines.push('- ' + r.name + ': ' + usd(r.pend) + ' / ' + ars(r.pend * c.rate)); });
     document.getElementById('summary').value = lines.join('\n');
 
-    renderEvents(); renderDay();
+    renderDay();
     lockUI();
     save();
   }
@@ -1259,8 +1231,8 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       {t:'11–12', h:'Llegamos a Plaza C', d:'Estación de Mar del Plata, hora aproximada (5 a 6 h de viaje)'},
       {t:'15:00', h:'Check-in en el depto', d:'Tucumán 2531, 2.º 15. Hay unas 3 horas para hacer tiempo con los bolsos', key:1},
       {t:'Noche', h:'Salimos a donde pinte', d:'Con algunos de estos: amigos de Nico, Julián y amigos, Santi y amigos, Juani y amigos'}]},
-    19:{tag:'Wasabi', cls:'mega', ev:[{t:'23:30',h:'Wasabi · La Carpa',d:'Nico, Luca, Valen y Lucho · Ruta 11 km 10,5',mega:1}]},
-    26:{tag:'Wasabi', cls:'mega', ev:[{t:'23:30',h:'Wasabi · La Carpa',d:'Vamos los seis · Ruta 11 km 10,5',mega:1}]},
+    19:{tag:'Wasabi', ev:[{t:'23:30',h:'Wasabi · La Carpa',d:'Nico, Luca, Valen y Lucho · Ruta 11 km 10,5'}]},
+    26:{tag:'Wasabi', ev:[{t:'23:30',h:'Wasabi · La Carpa',d:'Nico, Luca, Valen, Lucho, Julián y Santi · Ruta 11 km 10,5'}]},
     20:{tag:'López', ev:[{t:'—', h:'Se suma López (Julián)', key:1}]},
     21:{tag:'Joda', ev:[{t:'Noche', h:'Probable salida con López'}]},
     22:{tag:'Joda', ev:[{t:'Noche', h:'Salidita con algunos conocidos', d:'O ver qué pinta esa noche'}]},
@@ -1316,7 +1288,6 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     } else if(calSel === CAL_TO){
       h += '<div class="sleep"><p>Esta noche ya dormimos en casa.</p></div>';
     }
-    EVENTS.filter(function(e){ return e.day === calSel; }).forEach(function(e){ h += eventCard(e,viewId()); });
     out.innerHTML = h;
   }
 
@@ -1415,7 +1386,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     {sel:'#res-panel', t:'La tabla de resultados',
      b:'<ul><li><b>Le toca en total:</b> su parte del alquiler más los extras.</li>' +
        '<li><b>Ya puso:</b> lo que sacó de su bolsillo hasta ahora (y lo que prestó por otro).</li>' +
-       '<li><b>Entre ustedes:</b> en verde, lo que le deben; en rojo, lo que debe. Puede tener las dos cosas a la vez.</li>' +
+       '<li><b>Saldo:</b> en verde, lo que le deben; en rojo, lo que debe. Las deudas en distintas monedas se muestran por separado.</li>' +
        '<li><b>Falta pagar:</b> su parte de lo que todavía no se le pagó al dueño, también en pesos al cambio de hoy.</li></ul>'},
     {sel:'#transfers', t:'Para quedar a mano',
      b:'<p>Son las transferencias entre ustedes para emparejar lo que ya se pagó: “X le pasa a Y”, con el monto en dólares y en pesos. Los gastos se devuelven a quien los pagó. Las deudas mutuas se descuentan en la misma moneda.</p>' +
@@ -1424,10 +1395,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
      b:'<p>Un texto con lo que le toca a cada uno, las transferencias y lo que falta pagar. Con <b>Copiar resumen</b> lo mandás al grupo.</p>'},
     {v:1, sel:'#me .me-hero', t:'Tu pantalla: el número grande',
      b:'<p>Ahora estás viendo la pestaña de <b>una persona</b> (de ejemplo, la primera). Cada uno ve la suya.</p>' +
-       '<ul><li><b>Número grande:</b> tu saldo neto estimado. Debajo se separa lo que tenés que pagar de lo que te deben: puede haber transferencias pendientes aunque el neto dé cero.</li>' +
+       '<ul><li><b>Número grande:</b> lo que te falta poner en total (en verde, lo que te tienen que devolver). Revisá las transferencias de abajo aunque el saldo dé cero.</li>' +
        '<li><b>Son $ … al cambio de hoy:</b> ese mismo monto en pesos.</li>' +
-       '<li><b>A quién le debés:</b> cada transferencia que tenés que hacer, a cada uno del grupo y al dueño, en dólares y en pesos (en rojo).</li>' +
-       '<li><b>Quién te debe:</b> plata que te devuelven (en verde).</li></ul>'},
+       '<li><b>A quién le tenés que pasar plata:</b> cada transferencia que tenés que hacer, a cada uno del grupo y al dueño, en dólares y en pesos (en rojo).</li>' +
+       '<li><b>Te tienen que pasar:</b> plata que te devuelven (en verde).</li></ul>'},
     {v:1, sel:'#me .me-tr', t:'Tu pantalla: marcar lo que pagaste',
      b:'<ul><li><b>Ya se lo pagué:</b> cuando hiciste la transferencia, tocalo y después tocá de nuevo para confirmar. Se descuenta de lo que debés y lo ven todos al toque.</li>' +
        '<li><b>Ya pagaste:</b> la lista de lo que marcaste, con la fecha. Si te equivocaste, tocá <b>Deshacer</b> (también dos veces).</li>' +

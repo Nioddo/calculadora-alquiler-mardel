@@ -209,15 +209,26 @@ body[data-view="person"] .general-only{display:none}
 .put-err{margin:8px 0 0;font-size:.88rem;color:var(--owe)}
 .put-err:empty,.put-eq:empty{display:none}
 .put-eq{margin:10px 0 0}
-.sync-status[data-kind="error"]{color:var(--owe);border:1px solid currentColor}
-.split-picker{flex:1 1 100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:12px}
-.split-picker legend{font-weight:600;padding:0 6px}
-.split-picker .chips{margin-top:12px}
-.split-picker .chip{min-height:44px}
-.split-picker .chip.on::before{content:'✓ ';font-weight:700}
-.split-preview{margin-top:12px}
-.split-preview .lines{margin-top:8px}
-.split-picker .note{margin-bottom:0}
+.sync-status{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-size:.8rem;color:var(--muted)}
+.sync-status::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:var(--line)}
+.sync-status[data-kind="ok"]::before{background:var(--get)}
+.sync-status[data-kind="pending"]::before{background:var(--sun)}
+.sync-status[data-kind="error"]{color:var(--owe)}
+.sync-status[data-kind="error"]::before{background:var(--owe)}
+.split-picker{flex:1 1 100%;min-width:0;border:0;margin:0;padding:0}
+.split-picker legend{float:left;width:100%;padding:0;font-size:.85rem;color:var(--muted);display:flex;align-items:center;gap:12px}
+.split-picker legend .quick{margin-left:auto;display:flex;gap:4px}
+.split-picker legend button{border:0;background:none;color:var(--sea);font:inherit;font-weight:600;padding:6px 8px;border-radius:8px;min-height:32px}
+.split-picker legend button:hover{background:var(--sea-soft)}
+.split-picker .chips{clear:both;padding-top:6px}
+.split-picker .chip{min-height:40px;padding:4px 14px;transition:background-color .15s ease,border-color .15s ease,transform .12s ease-out}
+.split-picker .chip:active{transform:scale(.97)}
+.split-picker .chip.on::before{content:'✓';margin-right:6px;font-weight:700;color:var(--sea)}
+.split-preview{margin-top:10px;font-size:.88rem;color:var(--muted)}
+.split-preview:empty{display:none}
+.split-preview b{color:var(--ink);font-weight:600}
+.split-preview .lines{margin-top:6px;color:var(--ink)}
+.put-err[data-ok]{color:var(--get)}
 .me-put .lines li>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .me-put .lines li>span small{flex-basis:100%}
 .me-put h4{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;margin:20px 0 2px}
@@ -379,10 +390,9 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
         <label class="f">Moneda<select id="put-cur"><option value="ARS">Pesos</option><option value="USD">Dólares</option></select></label>
         <label class="f grow">Detalle<input id="put-note" placeholder="Súper del martes" autocomplete="off"></label>
         <fieldset class="split-picker">
-          <legend>¿A quiénes les corresponde?</legend>
-          <label class="f">Repartir entre<select id="put-for"><option value="all">Todos los integrantes</option><option value="selected">Elegir personas</option><option value="self">Sólo yo</option></select></label>
-          <div class="chips" id="put-parts" aria-label="Personas incluidas en el gasto"></div>
-          <p class="note">Podés incluirte o sacarte. Para cargarlo a una sola persona, dejá sólo su nombre marcado.</p>
+          <legend>Entre quiénes se reparte<span class="quick"><button type="button" data-act="putmode" data-m="all">Todos</button><button type="button" data-act="putmode" data-m="self">Sólo yo</button></span></legend>
+          <input type="hidden" id="put-for" value="all">
+          <div class="chips" id="put-parts" role="group" aria-label="Personas incluidas en el gasto"></div>
           <div id="put-preview" class="split-preview" aria-live="polite"></div>
         </fieldset>
         <button class="btn" type="submit">Guardar gasto</button>
@@ -578,7 +588,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   var nf2 = new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
   var nf0 = new Intl.NumberFormat('es-AR',{maximumFractionDigits:0});
   function usd(n){ return 'US$ ' + nf2.format(Math.abs(n) < 0.005 ? 0 : n); }
-  function ars(n){ var v = Math.round(n * 100) / 100; return '$ ' + (Number.isInteger(v) ? nf0 : nf2).format(v); }
+  function ars(n){ return '$ ' + nf0.format(Math.round(n)); }
   /* Plata entre ustedes: cada parte queda en la moneda en que se pagó */
   function sv(x){ return (x.ars != null || x.usd != null) ? {ars:num(x.ars), usd:num(x.usd)} : {ars:0, usd:num(x.amt)}; }
   function mOf(it){ return it.cur === 'ARS' ? {ars:num(it.amount), usd:0} : {ars:0, usd:num(it.amount)}; }
@@ -1096,7 +1106,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       form.reset(); form.dataset.me = id; putParts = S.people.map(function(p){ return p.id; });
       document.getElementById('put-err').textContent = '';
     }
-    document.getElementById('put-payer').textContent = 'Lo pagó ' + nameOf(id) + '. Cargá el monto total y elegí a quiénes les toca. Abajo vas a ver cuánto pone cada uno.';
+    document.getElementById('put-payer').textContent = 'Súper, limpieza o alquiler: cargá el total y marcá entre quiénes se reparte.';
     renderPutParts(); putEq();
 
     var rows = [];
@@ -1521,10 +1531,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     ev.preventDefault();
     var me = viewId(); if(!me) return;
     var amtEl = document.getElementById('put-amt'), err = document.getElementById('put-err');
-    var amt = num(amtEl.value), parts = chosenParts();
+    var amt = num(amtEl.value), parts = chosenParts(); delete err.dataset.ok;
     if(!(amt > 0) || !Number.isSafeInteger(Math.round(amt*100))){ err.textContent = 'Poné un monto válido mayor que cero.'; amtEl.focus(); return; }
     if(Math.abs(amt*100 - Math.round(amt*100)) > 0.000001){ err.textContent = 'Usá como máximo dos decimales.'; amtEl.focus(); return; }
-    if(!parts.length){ err.textContent = 'Elegí al menos una persona para repartir el gasto.'; document.getElementById('put-for').focus(); return; }
+    if(!parts.length){ err.textContent = 'Elegí al menos una persona para repartir el gasto.'; var c0 = document.querySelector('#put-parts .chip'); if(c0) c0.focus(); return; }
     err.textContent = '';
     var what = document.getElementById('put-what').value, cur = document.getElementById('put-cur').value;
     var note = document.getElementById('put-note').value.trim();
@@ -1543,7 +1553,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     }
     amtEl.value = ''; document.getElementById('put-note').value = '';
     renderPayments(); renderExtras(); update();
-    err.textContent = 'Listo: el gasto quedó anotado. Podés revisarlo o deshacerlo abajo.';
+    err.dataset.ok = ''; err.textContent = 'Listo, quedó anotado. Lo ves abajo, con Deshacer.';
   });
   function putEq(){
     var a = num(document.getElementById('put-amt').value), cur = document.getElementById('put-cur').value, r = num(S.rateNow), t = '';
@@ -1552,13 +1562,13 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     document.getElementById('put-eq').textContent = t;
     var preview = document.getElementById('put-preview'), format = cur === 'ARS' ? ars : usd;
     if(!ids.length){ preview.textContent = 'No seleccionaste a nadie.'; return; }
-    if(!(a > 0)){ preview.textContent = ids.length + ' persona' + (ids.length === 1 ? '' : 's') + ': ' + ids.map(nameOf).join(', ') + '. Escribí el monto para ver el reparto.'; return; }
+    if(!(a > 0)){ preview.textContent = ''; return; }
     if(what === 'rent' && document.getElementById('put-for').value === 'all'){
       preview.textContent = 'Pago al dueño por todo el grupo. El alquiler mantiene su reparto por noches.'; return;
     }
     var shares = TripCore.split(a,ids.map(function(){ return 1; }));
     preview.innerHTML = '<b>Así se reparte ' + format(a) + '</b><ul class="lines">' + ids.map(function(id,i){
-      return '<li><span>' + esc(nameOf(id)) + (id === viewId() ? '<small>Tu parte · no te debés a vos mismo</small>' : '<small>Le corresponde esta parte</small>') + '</span><b>' + format(shares[i]) + '</b></li>';
+      return '<li><span>' + esc(nameOf(id)) + (id === viewId() ? '<small>Tu parte</small>' : '') + '</span><b>' + format(shares[i]) + '</b></li>';
     }).join('') + '</ul><p class="note">' + (what === 'rent' ? 'El pago queda registrado al dueño por las personas elegidas.' : 'Se suma a lo que cada uno te debe, descontando lo que vos ya le debas en esa moneda.') + '</p>';
   }
   document.getElementById('put-amt').addEventListener('input', function(){ document.getElementById('put-err').textContent = ''; putEq(); });
@@ -1573,10 +1583,15 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     if(act === 'putpart'){
       var selected = chosenParts(), at = selected.indexOf(el.dataset.p);
       if(at >= 0) selected.splice(at,1); else selected.push(el.dataset.p);
-      putParts = selected; document.getElementById('put-for').value = 'selected';
+      putParts = selected; document.getElementById('put-for').value = selected.length === S.people.length ? 'all' : 'selected';
       renderPutParts(); putEq();
       var again = document.querySelector('[data-act="putpart"][data-p="' + el.dataset.p + '"]'); if(again) again.focus();
       return;
+    }
+    if(act === 'putmode'){
+      document.getElementById('put-for').value = el.dataset.m;
+      putParts = el.dataset.m === 'all' ? S.people.map(function(p){ return p.id; }) : [viewId()];
+      renderPutParts(); putEq(); return;
     }
     if(act === 'mark'){
       var me = viewId(); if(!me) return;

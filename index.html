@@ -11,7 +11,7 @@
 :root{
   --bg:#EAF2F0; --surface:#FFFFFF; --ink:#13313A; --muted:#55717A; --line:#C9DAD8;
   --sun:#F2B134; --sun-ink:#3A2A00; --sea:#2A7A82; --sea-soft:#D6EAEA;
-  --owe:#B23A48; --get:#1F7A55; --field:#F6FAF9;
+  --owe:#B23A48; --get:#1F7A55; --field:#F6FAF9; --sun-deep:#9A6500;
   color-scheme: light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -21,14 +21,14 @@
   :root:not([data-theme="light"]){
     --bg:#0E2127; --surface:#15313A; --ink:#E4EFED; --muted:#93AFB4; --line:#2A4D56;
     --sun:#F2B134; --sun-ink:#2A1E00; --sea:#5FB6BD; --sea-soft:#1D3F48;
-    --owe:#F07A86; --get:#6FD3A3; --field:#102A31;
+    --owe:#F07A86; --get:#6FD3A3; --field:#102A31; --sun-deep:#F2B134;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#0E2127; --surface:#15313A; --ink:#E4EFED; --muted:#93AFB4; --line:#2A4D56;
   --sun:#F2B134; --sun-ink:#2A1E00; --sea:#5FB6BD; --sea-soft:#1D3F48;
-  --owe:#F07A86; --get:#6FD3A3; --field:#102A31;
+  --owe:#F07A86; --get:#6FD3A3; --field:#102A31; --sun-deep:#F2B134;
   color-scheme: dark;
 }
 *,*::before,*::after{box-sizing:inherit}
@@ -111,7 +111,7 @@ table.res td.name{font-weight:600}
 .transfers .t-who b{font-weight:600}
 .transfers .t-amt{text-align:right;font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:1.2rem}
 .transfers .t-amt small{display:block;font-family:"Figtree",sans-serif;font-weight:500;font-size:.85rem;color:var(--muted)}
-.sub{margin:22px 0 10px;font-size:1.1rem}
+.sub{margin:28px 0 12px;font-size:1.15rem;font-family:"Bricolage Grotesque",sans-serif}
 textarea{width:100%;min-height:200px;font:inherit;font-size:.9rem;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px}
 .foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .note{font-size:.88rem;color:var(--muted)}
@@ -192,7 +192,7 @@ body[data-view="person"] .general-only{display:none}
 .me-sub{margin:0 0 16px;color:var(--muted)}
 .me-hero .bar{height:14px}
 .me-progress{font-size:.85rem;color:var(--muted);margin:6px 0 0}
-.me-ticket{margin-top:14px;display:grid;gap:16px}
+.me-ticket{margin-top:14px}
 .me-put,.me-hist{margin-top:14px}
 .me-hist h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 6px}
 .me-hist .note{margin:10px 0 0}
@@ -233,9 +233,34 @@ body[data-view="person"] .general-only{display:none}
 .me-put .lines li>span small{flex-basis:100%}
 .me-put h4{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;margin:20px 0 2px}
 @media (max-width:560px){.put-form label.f{flex:1 1 100%}.put-form select,.put-form input{width:100%}.put-form .btn{flex:1 1 100%}}
-.me-ticket h3{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 8px}
-.me-ticket .btn{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none}
-.me-ticket b small{font-weight:500}
+/* Sistema: ícono + título, igual en todas las secciones */
+.ico{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,currentColor 13%,transparent)}
+.ico-sea{color:var(--sea)} .ico-owe{color:var(--owe)} .ico-get{color:var(--get)} .ico-sun{color:var(--sun-deep)}
+h2.hico .ico{width:38px;height:38px;border-radius:12px}
+h2.hico .ico svg{width:20px;height:20px}
+.hico{display:flex;align-items:center;gap:10px}
+h2.hico{gap:12px}
+.panel h3.hico{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem;margin:0 0 10px}
+.me-tr .lines+h3.hico,.me-tr .note+h3.hico{margin-top:22px}
+.sec-head h2.hico+p{margin-left:50px}
+.lines li.tk{align-items:center}
+.lines li.tk small+small{margin-top:2px}
+.pill-link{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--sea);border:1.5px solid var(--sea);border-radius:10px;padding:6px 14px;min-height:40px;font-weight:600;font-size:.92rem;text-decoration:none;transition:transform 140ms cubic-bezier(.23,1,.32,1),background-color 160ms ease}
+.pill-link:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.pill-link:hover{background:var(--sea-soft)}}
+/* Listas del General como una sola tarjeta */
+.transfers{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:2px 14px;gap:0}
+.transfers li{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 0}
+.transfers li:last-child{border-bottom:0}
+.transfers .t-amt{font-size:1.1rem}
+:root[data-locked] .general-only .items{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:2px 14px;gap:0}
+:root[data-locked] .general-only .item{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;align-items:center}
+:root[data-locked] .general-only .item:last-child{border-bottom:0}
+:root[data-locked] .general-only .item+.item :is(label.f,.fixed-rate){font-size:0;gap:0}
+:root[data-locked] .general-only .item>:is(label.f,.fixed-rate){flex:0 0 auto;width:108px}
+:root[data-locked] .general-only .item>label.f.grow{flex:1 1 160px;width:auto}
+:root[data-locked] .general-only .item .eq{padding-bottom:0;margin-left:auto;text-align:right}
+:root[data-locked] .general-only .items .empty{border:0;padding:12px 0}
 .btn{transition:transform 140ms cubic-bezier(.23,1,.32,1)}
 .btn:active{transform:scale(.97)}
 .me-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
@@ -353,8 +378,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   .me-hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:start}
   .me-tr{border-top:0;padding-top:0;border-left:1px solid var(--line);padding-left:40px}
   .me-hero{padding:32px}
-  .me-ticket{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:40px;padding:24px 32px}
-  .me-put,.me-hist{padding:24px 32px}
+  .me-put,.me-hist,.me-ticket{padding:24px 32px}
   #tour-pop{width:min(560px,calc(100vw - 48px));left:auto;right:32px;transform:none;max-height:60vh}
   #tour-pop.center{left:50%;right:auto;top:50%;transform:translate(-50%,-50%)}
 }
@@ -362,6 +386,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   main{padding:20px 12px 56px}
   .who input{width:78px}
   .night{width:30px;height:38px}
+}
+@media (min-width:480px){
+  .lines li.pay-line{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 16px}
+  .lines li.pay-line .mark{grid-column:auto}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -382,7 +410,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section class="person-only" id="me-wrap">
     <div id="me" aria-live="polite"></div>
     <div class="panel me-put" id="me-put">
-      <h3>Anotar algo que pagaste</h3>
+      <h3 class="hico" data-ico="add">Anotar algo que pagaste</h3>
       <p class="note" id="put-payer"></p>
       <form class="put-form" id="put-form" novalidate>
         <label class="f">En qué<select id="put-what"><option value="extra">Un gasto (súper, limpieza…)</option><option value="rent">El alquiler</option></select></label>
@@ -407,7 +435,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section class="general-only" id="sec-noches" aria-labelledby="h-noches">
     <div class="sec-head">
       <div>
-        <h2 id="h-noches">Las noches de cada uno</h2>
+        <h2 id="h-noches" class="hico" data-ico="moon">Las noches de cada uno</h2>
         <p>En amarillo, las noches que duerme cada uno. El alquiler se reparte por noche dormida.</p>
       </div>
     </div>
@@ -420,7 +448,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section id="sec-cal" aria-labelledby="h-cal">
     <div class="sec-head">
       <div>
-        <h2 id="h-cal">Calendario del viaje</h2>
+        <h2 id="h-cal" class="hico" data-ico="cal">Calendario del viaje</h2>
         <p>Tocá un día del 18 al 28 para ver lo que hay anotado: tren, check-in y check-out, y qué salida pinta. Vamos y volvemos en tren, unas 5 a 6 horas de viaje.</p>
       </div>
     </div>
@@ -441,7 +469,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   </section>
 
   <section class="general-only" id="sec-casa" aria-labelledby="h-casa">
-    <div class="sec-head"><div><h2 id="h-casa">La casa</h2></div></div>
+    <div class="sec-head"><div><h2 id="h-casa" class="hico" data-ico="home">La casa</h2></div></div>
     <div class="panel settings">
       <label class="f">Alquiler total (USD)<input type="number" min="0" step="any" data-act="set" data-k="total" id="s-total"></label>
       <label class="f">Primera noche<input type="date" data-act="set" data-k="start" id="s-start"></label>
@@ -454,7 +482,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section class="general-only" id="sec-pagos" aria-labelledby="h-pagos">
     <div class="sec-head">
       <div>
-        <h2 id="h-pagos">Pagos del alquiler</h2>
+        <h2 id="h-pagos" class="hico" data-ico="cash">Pagos del alquiler</h2>
         <p>Lo que cada uno ya le pagó al dueño. Lo que se pagó en pesos se pasa a dólares con la cotización de hoy (las señas quedan a la cotización a la que se pagaron). Cuando alguien marca en su pestaña que le pagó al dueño, aparece acá.</p>
       </div>
     </div>
@@ -466,7 +494,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section class="general-only" id="sec-extras" aria-labelledby="h-extras">
     <div class="sec-head">
       <div>
-        <h2 id="h-extras">Gastos extra</h2>
+        <h2 id="h-extras" class="hico" data-ico="cart">Gastos extra</h2>
         <p>Limpieza, sábanas, lo que sea: entre quiénes se reparte y si va igual para todos o por noches.</p>
       </div>
     </div>
@@ -477,7 +505,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   <section class="general-only" aria-labelledby="h-res">
     <div class="sec-head">
       <div>
-        <h2 id="h-res">Cómo queda cada uno</h2>
+        <h2 id="h-res" class="hico" data-ico="chart">Cómo queda cada uno</h2>
         <p>“Saldo” es la diferencia entre lo que puso y lo que le tocaba de lo ya pagado. “Falta pagar” es su parte de lo que todavía no se pagó, en pesos al cambio de hoy.</p>
       </div>
     </div>
@@ -493,11 +521,11 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     </div>
     <div class="panel scroll" id="res-panel"><table class="res" id="res"></table></div>
 
-    <h3 class="sub" id="h-tr">Para quedar a mano con lo ya pagado</h3>
+    <h3 class="sub hico" id="h-tr" data-ico="swap">Para quedar a mano con lo ya pagado</h3>
     <ul class="transfers" id="transfers" aria-labelledby="h-tr"></ul>
     <div id="settled"></div>
 
-    <h3 class="sub">Resumen para mandar al grupo</h3>
+    <h3 class="sub hico" data-ico="text">Resumen para mandar al grupo</h3>
     <textarea id="summary" readonly aria-label="Resumen en texto"></textarea>
     <div class="foot">
       <button class="btn" data-act="copy" id="copy-btn">Copiar resumen</button>
@@ -793,7 +821,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       '<option value="USD"' + (cur==='USD'?' selected':'') + '>Dólares</option></select></label>';
   }
   function rateField(kind, id, item){
-    if(item.cur !== 'ARS' || !item.fixed) return '';
+    if(item.cur !== 'ARS' || !item.fixed) return LOCKED ? '<span class="f fixed-rate" aria-hidden="true"></span>' : '';
     return '<span class="f fixed-rate">Cotización (fija)<b>$ ' + nf2.format(num(item.rate)) + '</b></span>';
   }
 
@@ -921,12 +949,24 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
   ];
   function eventTicket(event,id){
     if(event.people.indexOf(id) < 0) return '';
-    return '<div class="panel me-ticket"><div><h3>Tu entrada de Wasabi · ' + event.day + '/1</h3><ul class="lines">' +
-      '<li><span>Martes ' + event.day + ' de enero<small>La Carpa · Ruta 11 km 10,5</small></span><b>23:30<small>Entrada general</small></b></li>' +
-      '</ul></div><a class="btn" href="entradas/' + event.date + '/' + id + '.pdf" target="_blank" rel="noopener">Abrir entrada (PDF)</a></div>';
+    return '<li class="tk"><span>Wasabi · martes ' + event.day + ' de enero<small>23:30 · La Carpa, Ruta 11 km 10,5 · Entrada general</small></span>' +
+      '<a class="pill-link" href="entradas/' + event.date + '/' + id + '.pdf" target="_blank" rel="noopener">Entrada (PDF)</a></li>';
   }
 
   var CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var ICO = {
+    out:'<path d="M7 17L17 7M9 7h8v8"/>', in:'<path d="M17 7L7 17M15 17H7V9"/>', check:'<path d="M5 12.5l4.5 4.5L19 7"/>',
+    add:'<path d="M12 5v14M5 12h14"/>', hist:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    ticket:'<path d="M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
+    list:'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>', moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', home:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
+    cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', cart:'<path d="M3 5h2.5l2 10h10.5l2-7H7"/><circle cx="9" cy="19.5" r="1.2"/><circle cx="17" cy="19.5" r="1.2"/>',
+    chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>', swap:'<path d="M5 8h13l-3-3M19 16H6l3 3"/>', text:'<path d="M5 6h14M5 11h14M5 16h9"/>'
+  };
+  var TONE = {out:'owe', in:'get', check:'get', moon:'sun', ticket:'sun', cal:'sun', cart:'sun'};
+  function icon(n){ return '<span class="ico ico-' + (TONE[n] || 'sea') + '" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICO[n] + '</svg></span>'; }
+  function hd(n, t){ return '<h3 class="hico">' + icon(n) + t + '</h3>'; }
+  document.querySelectorAll('[data-ico]').forEach(function(el){ el.insertAdjacentHTML('afterbegin', icon(el.dataset.ico)); });
   function today(){ var d = new Date(); return d.getDate() + '/' + (d.getMonth() + 1); }
 
   function renderPerson(c, id){
@@ -966,7 +1006,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       '<p class="me-sub">' + subTxt + '</p>' +
       '</div><div class="me-tr">';
     var pendExtras = r.items.some(function(it){ return !it.payer; });
-    h += '<h3>A quién le tenés que pasar plata</h3>';
+    h += hd('out', 'A quién le tenés que pasar plata');
     if(out.length || r.rentPend > 0.005){
       h += '<ul class="lines">';
       out.forEach(function(t){
@@ -980,7 +1020,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       h += '<p class="note">A nadie: no tenés nada para pagar.</p>';
     }
     if(inn.length){
-      h += '<h3>Te tienen que pasar</h3><ul class="lines">';
+      h += hd('in', 'Te tienen que pasar') + '<ul class="lines">';
       inn.forEach(function(t){
         h += '<li class="in"><span><i class="sw" style="background:' + colorOf(idx(t.f)) + '"></i>Te pasa ' + esc(t.from) + '</span>' + amtCell(t, '+ ') + '</li>';
       });
@@ -991,7 +1031,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     S.payments.forEach(function(p){ if(p.own && p.who === id) paid.push({kind:'pay', id:p.id, txt:'Al dueño', m:mOf(p), when:p.when}); });
     S.settles.forEach(function(x){ if(x.from === id && person(x.to)) paid.push({kind:'settle', id:x.id, txt:'A ' + nameOf(x.to), m:sv(x), when:x.when}); });
     if(paid.length){
-      h += '<h3>Ya pagaste</h3><ul class="lines">';
+      h += hd('check', 'Ya pagaste') + '<ul class="lines">';
       paid.forEach(function(x){
         h += '<li class="done"><span>' + esc(x.txt) + '<small>' + (x.when ? 'Marcado el ' + esc(x.when) + ' · ' : '') +
           '<button type="button" class="del undo" data-act="unmark" data-kind="' + x.kind + '" data-id="' + esc(x.id) + '">Deshacer</button></small></span>' +
@@ -1001,7 +1041,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     }
     var got = S.settles.filter(function(x){ return x.to === id && person(x.from); });
     if(got.length){
-      h += '<h3>Ya te pagaron</h3><ul class="lines">';
+      h += hd('check', 'Ya te pagaron') + '<ul class="lines">';
       got.forEach(function(x){
         h += '<li class="done"><span>' + esc(nameOf(x.from)) + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span>' +
           '<b><span class="done-tag">' + CHECK + mBig(sv(x)) + '</span><small>' + mSmall(sv(x), c.rate) + '</small></b></li>';
@@ -1013,16 +1053,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     h = '';
     renderPut(c, id);
 
-    var tk = TICKETS[id];
+    var tk = TICKETS[id], tks = '';
     if(tk){
-      h += '<div class="panel me-ticket"><div><h3>Tu pasaje de tren</h3><ul class="lines">';
-      tk.legs.forEach(function(l){
-        h += '<li><span>' + l.t + '<small>' + l.d + '</small></span><b>Coche ' + l.c + '<small>Asiento ' + l.s + '</small></b></li>';
-      });
-      h += '</ul></div><a class="btn" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Abrir pasaje (PDF)</a></div>';
+      tks += '<li class="tk"><span>Tren';
+      tk.legs.forEach(function(l){ tks += '<small>' + l.t + ': ' + l.d + ' · coche ' + l.c + ', asiento ' + l.s + '</small>'; });
+      tks += '</span><a class="pill-link" href="pasajes/' + id + '.pdf" target="_blank" rel="noopener">Pasaje (PDF)</a></li>';
     }
-
-    EVENTS.forEach(function(e){ h += eventTicket(e,id); });
+    EVENTS.forEach(function(e){ tks += eventTicket(e,id); });
+    if(tks) h += '<div class="panel me-ticket">' + hd('ticket', 'Tus pasajes y entradas') + '<ul class="lines">' + tks + '</ul></div>';
 
     var hist = [], putTot = 0, tot = {ars:0, usd:0};
     /* En grande, lo que se pagó en su moneda; abajo, a cuánto equivalía */
@@ -1060,7 +1098,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       hist.push({txt:'Le pasaste a ' + nameOf(x.to), sub:'Para saldar la deuda', v:m.usd + (c.rate ? m.ars / c.rate : 0), mm:{m:m, big:mBig(m), small:mSmall(m, c.rate)}, when:x.when});
     });
     hist.forEach(function(x){ if(x.out) return; putTot += x.v; tot.ars += x.mm.m.ars; tot.usd += x.mm.m.usd; });
-    h += '<div class="panel me-hist"><h3>Todo lo que pusiste</h3>';
+    h += '<div class="panel me-hist">' + hd('hist', 'Todo lo que pusiste');
     if(hist.length){
       h += '<ul class="lines">';
       hist.forEach(function(x){
@@ -1080,7 +1118,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
 
     h += '<div class="me-grid">';
 
-    h += '<div class="panel"><h3>De dónde sale</h3><ul class="lines">' +
+    h += '<div class="panel">' + hd('list', 'De dónde sale') + '<ul class="lines">' +
       '<li><span>Alquiler<small>' + r.n + ' de ' + c.N + ' noches en total</small></span><b>' + usd(r.rent) + '</b></li>';
     r.items.forEach(function(it){
       h += '<li><span>' + esc(it.name) + '<small>Se reparte ' + it.how + (it.payer ? ', lo pagó ' + esc(it.payer) : ', sin pagar todavía') + '</small></span><b>' + usd(it.amt) + '</b></li>';
@@ -1096,7 +1134,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       var d = dayDate(i);
       chips += '<span>' + esc(d.toLocaleDateString('es-AR', {weekday:'short'}).replace('.', '')) + ' ' + d.getDate() + '</span>';
     });
-    h += '<div class="panel"><h3>Tus noches</h3><div class="night-chips">' + (chips || '<p class="note">Todavía no tenés noches marcadas.</p>') + '</div></div></div>';
+    h += '<div class="panel">' + hd('moon', 'Tus noches') + '<div class="night-chips">' + (chips || '<p class="note">Todavía no tenés noches marcadas.</p>') + '</div></div></div>';
     document.getElementById('me-more').innerHTML = h;
   }
 
@@ -1197,7 +1235,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     var done = S.settles.filter(function(x){ return person(x.from) && person(x.to); });
     var ownP = S.payments.filter(function(p){ return p.own && person(p.who); });
     if(done.length || ownP.length){
-      sd.innerHTML = '<h3 class="sub">Ya pagado</h3><div class="panel"><ul class="lines">' +
+      sd.innerHTML = '<h3 class="sub hico">' + icon('check') + 'Ya pagado</h3><div class="panel"><ul class="lines">' +
         done.map(function(x){ return '<li class="done"><span><b>' + esc(nameOf(x.from)) + '</b> le pagó a <b>' + esc(nameOf(x.to)) + '</b>' + (x.when ? '<small>Marcado el ' + esc(x.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + mBig(sv(x)) + '</span></b></li>'; }).join('') +
         ownP.map(function(p){ return '<li class="done"><span><b>' + esc(nameOf(p.who)) + '</b> le pagó al dueño' + (p.when ? '<small>Marcado el ' + esc(p.when) + '</small>' : '') + '</span><b><span class="done-tag">' + CHECK + usd(toUSD(p.amount, p.cur, rateOf(p))) + '</span></b></li>'; }).join('') +
         '</ul></div>';

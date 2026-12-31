@@ -191,6 +191,9 @@ body[data-view="person"] .general-only{display:none}
 .me-big.ok{color:var(--get)}
 .me-sub{margin:0 0 16px;color:var(--muted)}
 .me-hero .bar{height:14px}
+.me-part{padding-top:16px;border-top:1px solid var(--line)}
+.me-part-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-weight:600}
+.me-part-h b{font-variant-numeric:tabular-nums}
 .me-progress{font-size:.85rem;color:var(--muted);margin:6px 0 0}
 .me-ticket{margin-top:14px}
 .me-put,.me-hist{margin-top:14px}
@@ -825,6 +828,10 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
     return '<span class="f fixed-rate">Cotización (fija)<b>$ ' + nf2.format(num(item.rate)) + '</b></span>';
   }
 
+  function amtField(kind, item){
+    if(LOCKED) return '<span class="f fixed-rate">Monto<b>' + (item.cur === 'USD' ? usd(num(item.amount)) : ars(num(item.amount))) + '</b></span>';
+    return '<label class="f">Monto<input type="number" min="0" step="any" data-act="' + kind + '" data-id="' + item.id + '" data-k="amount" value="' + item.amount + '"></label>';
+  }
   function renderPayments(){
     var box = document.getElementById('payments');
     if(!S.payments.length){ box.innerHTML = '<p class="empty">Todavía no hay pagos cargados.</p>'; return; }
@@ -832,7 +839,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       return '<div class="item">' +
         '<label class="f">Quién pagó<select data-act="pay" data-id="' + p.id + '" data-k="who">' + peopleOptions(p.who, false) + '</select></label>' +
         '<label class="f">A nombre de<select data-act="pay" data-id="' + p.id + '" data-k="para"><option value="">Él mismo</option>' + peopleOptions(p.para, false) + '</select></label>' +
-        '<label class="f">Monto<input type="number" min="0" step="any" data-act="pay" data-id="' + p.id + '" data-k="amount" value="' + p.amount + '"></label>' +
+        amtField('pay', p) +
         curSelect('pay', p.id, p.cur) + rateField('pay', p.id, p) +
         '<label class="f grow">Detalle<input data-act="pay" data-id="' + p.id + '" data-k="note" value="' + esc(p.note || '') + '"></label>' +
         '<span class="eq" data-eq="' + p.id + '"></span>' +
@@ -850,7 +857,7 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       }).join('');
       return '<div class="item">' +
         '<label class="f grow">Gasto<input data-act="ext" data-id="' + e.id + '" data-k="name" value="' + esc(e.name || '') + '" placeholder="Limpieza, sábanas..."></label>' +
-        '<label class="f">Monto<input type="number" min="0" step="any" data-act="ext" data-id="' + e.id + '" data-k="amount" value="' + e.amount + '"></label>' +
+        amtField('ext', e) +
         curSelect('ext', e.id, e.cur) + rateField('ext', e.id, e) +
         '<label class="f">Lo pagó<select data-act="ext" data-id="' + e.id + '" data-k="payer">' + peopleOptions(e.payer, true) + '</select></label>' +
         '<label class="f">Se reparte<select data-act="ext" data-id="' + e.id + '" data-k="mode">' +
@@ -1003,8 +1010,14 @@ button.cal-day.sel i{color:var(--bg);opacity:.8}
       '<p class="me-name"><i class="sw" style="background:' + colorOf(k) + '"></i>' + esc(r.name) + ', ' + r.n + (r.n === 1 ? ' noche' : ' noches') + '</p>' +
       '<p class="me-label">' + lbl + '</p>' +
       '<p class="me-big' + cls + '">' + big + '</p>' +
-      '<p class="me-sub">' + subTxt + '</p>' +
-      '</div><div class="me-tr">';
+      '<p class="me-sub">' + subTxt + '</p>';
+    if(r.total > 0.005){
+      var sp = Math.max(0, Math.min(r.paidShare, r.total)), sq = Math.max(0, r.total - sp);
+      h += '<div class="me-part"><p class="me-part-h"><span>Tu parte del alquiler</span><b>' + usd(r.total) + '</b></p>' +
+        '<div class="bar" role="img" aria-label="Pagado ' + usd(sp) + ', falta ' + usd(sq) + '"><span class="seg paid" style="width:' + (sp / r.total * 100) + '%"></span><span class="seg pend" style="width:' + (sq / r.total * 100) + '%"></span></div>' +
+        '<p class="bar-key"><span><i class="sw" style="background:var(--sea)"></i>Ya pagado ' + usd(sp) + '</span><span><i class="sw" style="background:var(--sun)"></i>Falta ' + usd(sq) + '</span></p></div>';
+    }
+    h += '</div><div class="me-tr">';
     var pendExtras = r.items.some(function(it){ return !it.payer; });
     h += hd('out', 'A quién le tenés que pasar plata');
     if(out.length || r.rentPend > 0.005){
